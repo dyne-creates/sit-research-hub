@@ -49,8 +49,8 @@ private val yearOptions = listOf(1, 2, 3, 4)
 fun AddResearchScreen(
     ownerId: String,
     ownerName: String,
-    onBack: () -> Unit
-
+    onBack: () -> Unit,
+    onNotify: (String) -> Unit
 ) {
     val repository = koinInject<StudyRepository>()
     val validate = koinInject<ValidateStudyUseCase>()
@@ -579,6 +579,7 @@ fun AddResearchScreen(
 
                         is AppResult.Failure -> {
                             error = result.error.message
+                            onNotify(result.error.message ?: "Failed to save research.")
                             null
                         }
                     }
@@ -605,7 +606,9 @@ fun AddResearchScreen(
                                     }
 
                                     is AppResult.Failure -> {
-                                        error = "Study published, but interview slot ${index + 1} failed. Please press Publish again to retry."
+                                        val message = "Study published, but interview slot ${index + 1} failed. Please press Publish again to retry."
+                                        error = message
+                                        onNotify(message)
                                         schedulingFailed = true
                                         break
                                     }
@@ -613,9 +616,11 @@ fun AddResearchScreen(
                             }
 
                             if (!schedulingFailed) {
+                                onNotify("Research published and interview schedules created!")
                                 onBack()
                             }
                         } else {
+                            onNotify("Research successfully published!")
                             onBack()
                         }
                     }
