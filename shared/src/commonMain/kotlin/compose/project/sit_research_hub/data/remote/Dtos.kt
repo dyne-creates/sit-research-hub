@@ -104,3 +104,16 @@ data class ProfileDto(
     val location: String, val notes: String
 )
 @Serializable data class BookSlotRequest(@SerialName("p_slot_id") val slotId: String)
+
+@Serializable
+data class NewInterviewScheduleDto(
+    @SerialName("starts_at") val startsAt: String,
+    val location: String,
+    val notes: String = ""
+)
+
+@Serializable
+data class PublishQualitativeStudyRequest(
+    @SerialName("p_study") val study: NewStudyDto,
+    @SerialName("p_slots") val slots: List<NewInterviewScheduleDto>
+)

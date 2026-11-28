@@ -25,4 +25,14 @@ class StudyApi(private val rest: RestClient) {
         parameter("id", "eq.$id"); header("Prefer", "return=representation")
         contentType(ContentType.Application.Json); setBody(StatusPatch(status))
     }.body<List<StudyDto>>().firstOrNull()
+
+    suspend fun publishQualitativeStudy(
+        request: PublishQualitativeStudyRequest
+    ): StudyDto = rest.send(
+        HttpMethod.Post,
+        "rest/v1/rpc/publish_qualitative_study"
+    ) {
+        contentType(ContentType.Application.Json)
+        setBody(request)
+    }.body()
 }

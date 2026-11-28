@@ -19,7 +19,15 @@ import compose.project.sit_research_hub.domain.repository.StudyRepository
 import compose.project.sit_research_hub.domain.usecase.ValidateStudyUseCase
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import compose.project.sit_research_hub.domain.usecase.CreateInterviewSlotUseCase
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.LocalDateTime
 
 
 private data class QuestionDraft(
@@ -45,6 +53,7 @@ private val programOptions = listOf(
 
 private val yearOptions = listOf(1, 2, 3, 4)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddResearchScreen(
     ownerId: String,
@@ -54,7 +63,6 @@ fun AddResearchScreen(
 ) {
     val repository = koinInject<StudyRepository>()
     val validate = koinInject<ValidateStudyUseCase>()
-    val createInterviewSlot = koinInject<CreateInterviewSlotUseCase>()
     val scope = rememberCoroutineScope()
 
 
@@ -81,11 +89,8 @@ fun AddResearchScreen(
 
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    var publishedStudy by remember { mutableStateOf<Study?>(null) }
-    var scheduledSlotCount by remember { mutableStateOf(0) }
-    var publishedInterviewDrafts by remember {
-        mutableStateOf<List<InterviewDraft>?>(null)
-    }
+    var datePickerIndex by remember { mutableStateOf<Int?>(null) }
+    var timePickerIndex by remember { mutableStateOf<Int?>(null) }
 
     val actMmOnly = selectedPrograms == setOf("ACT-MM")
 
@@ -290,10 +295,10 @@ fun AddResearchScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StudyType.entries.forEach { value ->
-                    FilterChip(
+                    StudyTypeChip(
+                        text = value.label,
                         selected = type == value,
-                        onClick = { type = value },
-                        label = { Text(value.label) }
+                        onClick = { type = value }
                     )
                 }
             }
@@ -345,35 +350,53 @@ fun AddResearchScreen(
                             }
 
                             OutlinedTextField(
-                                value = draft.date,
-                                onValueChange = { value ->
-                                    interviewDrafts = interviewDrafts
-                                        .toMutableList()
-                                        .also {
-                                            it[index] = draft.copy(date = value)
-                                        }
-                                },
+                                value = draft.date
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let { date ->
+                                        val parsed = LocalDate.parse(date)
+                                        "${parsed.monthNumber.toString().padStart(2, '0')}-" +
+                                                "${parsed.dayOfMonth.toString().padStart(2, '0')}-" +
+                                                parsed.year
+                                    } ?: "",
+                                onValueChange = {},
+                                readOnly = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Interview date") },
-                                placeholder = { Text("YYYY-MM-DD") },
-                                supportingText = { Text("Example: 2026-11-25") },
+                                placeholder = { Text("MM-DD-YYYY") },
+                                trailingIcon = {
+                                    TextButton(onClick = { datePickerIndex = index }) {
+                                        Text("Choose")
+                                    }
+                                },
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
                             )
 
                             OutlinedTextField(
-                                value = draft.time,
-                                onValueChange = { value ->
-                                    interviewDrafts = interviewDrafts
-                                        .toMutableList()
-                                        .also {
-                                            it[index] = draft.copy(time = value)
+                                value = draft.time
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let { time ->
+                                        val parts = time.split(":")
+                                        val hour = parts[0].toInt()
+                                        val minute = parts[1]
+                                        val period = if (hour >= 12) "PM" else "AM"
+                                        val hour12 = when (hour % 12) {
+                                            0 -> 12
+                                            else -> hour % 12
                                         }
-                                },
+
+                                        "${hour12.toString().padStart(2, '0')}:$minute $period"
+                                    } ?: "",
+                                onValueChange = {},
+                                readOnly = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Interview time") },
-                                placeholder = { Text("HH:mm (24-hour format)") },
-                                supportingText = { Text("Example: 14:30") },
+                                placeholder = { Text("hh:mm AM/PM") },
+                                trailingIcon = {
+                                    TextButton(onClick = { timePickerIndex = index }) {
+                                        Text("Choose")
+                                    }
+                                },
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
                             )
@@ -413,6 +436,99 @@ fun AddResearchScreen(
                     }
                 }
 
+                // DATE PICKER
+                datePickerIndex?.let { index ->
+                    val datePickerState = rememberDatePickerState()
+
+                    DatePickerDialog(
+                        onDismissRequest = {
+                            datePickerIndex = null
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    val selectedMillis = datePickerState.selectedDateMillis
+
+                                    if (selectedMillis != null) {
+                                        val selectedDate = Instant
+                                            .fromEpochMilliseconds(selectedMillis)
+                                            .toLocalDateTime(TimeZone.UTC)
+                                            .date
+
+                                        interviewDrafts = interviewDrafts
+                                            .toMutableList()
+                                            .also {
+                                                it[index] = it[index].copy(
+                                                    date = selectedDate.toString()
+                                                )
+                                            }
+                                    }
+
+                                    datePickerIndex = null
+                                }
+                            ) {
+                                Text("Confirm")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { datePickerIndex = null }) {
+                                Text("Cancel")
+                            }
+                        }
+                    ) {
+                        DatePicker(state = datePickerState)
+                    }
+                }
+
+// TIME PICKER
+                timePickerIndex?.let { index ->
+                    val currentTime = interviewDrafts.getOrNull(index)?.time
+                        ?.split(":")
+
+                    val initialHour = currentTime?.getOrNull(0)?.toIntOrNull() ?: 9
+                    val initialMinute = currentTime?.getOrNull(1)?.toIntOrNull() ?: 0
+
+                    val timePickerState = rememberTimePickerState(
+                        initialHour = initialHour,
+                        initialMinute = initialMinute,
+                        is24Hour = false
+                    )
+
+                    AlertDialog(
+                        onDismissRequest = {
+                            timePickerIndex = null
+                        },
+                        title = {
+                            Text("Select interview time")
+                        },
+                        text = {
+                            TimePicker(state = timePickerState)
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    interviewDrafts = interviewDrafts
+                                        .toMutableList()
+                                        .also {
+                                            it[index] = it[index].copy(
+                                                time = "${timePickerState.hour.toString().padStart(2, '0')}:" +
+                                                        timePickerState.minute.toString().padStart(2, '0')
+                                            )
+                                        }
+
+                                    timePickerIndex = null
+                                }
+                            ) {
+                                Text("Confirm")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { timePickerIndex = null }) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
                 OutlinedButton(
                     onClick = {
                         interviewDrafts = interviewDrafts + InterviewDraft()
@@ -551,6 +667,8 @@ fun AddResearchScreen(
                 }
 
                 if (type == StudyType.QUALITATIVE) {
+
+                    // Check for missing required fields.
                     val incompleteSlot = interviewDrafts.any {
                         it.date.isBlank() ||
                                 it.time.isBlank() ||
@@ -558,7 +676,40 @@ fun AddResearchScreen(
                     }
 
                     if (incompleteSlot) {
-                        error = "Complete the date, time, and location for every interview slot."
+                        error = "Please complete the date, time, and location for every interview slot before publishing."
+                        return@Button
+                    }
+
+                    // Check that all dates and times are valid.
+                    val invalidSlot = interviewDrafts.any { draft ->
+                        try {
+                            LocalDate.parse(draft.date.trim())
+                            LocalTime.parse(draft.time.trim())
+                            false
+                        } catch (_: IllegalArgumentException) {
+                            true
+                        }
+                    }
+
+                    if (invalidSlot) {
+                        error = "One or more interview schedules have an invalid date or time. Please check your entries."
+                        return@Button
+                    }
+
+                    // Check for duplicate schedules.
+                    val duplicateSlot = interviewDrafts
+                        .groupingBy {
+                            Triple(
+                                it.date.trim(),
+                                it.time.trim(),
+                                it.location.trim().lowercase()
+                            )
+                        }
+                        .eachCount()
+                        .any { it.value > 1 }
+
+                    if (duplicateSlot) {
+                        error = "Duplicate interview schedules found. Please change the date, time, or location."
                         return@Button
                     }
                 }
@@ -567,61 +718,58 @@ fun AddResearchScreen(
                     saving = true
                     error = null
 
-                    // Save the study only once.
-                    val savedStudy = publishedStudy ?: when (
-                        val result = repository.saveStudy(study)
-                    ) {
-                        is AppResult.Success -> {
-                            result.data.also {
-                                publishedStudy = it
+                    val result = if (type == StudyType.QUALITATIVE) {
+
+                        // Convert the selected dates and times into the format
+                        // expected by the existing database.
+                        val schedules = try {
+                            interviewDrafts.map { draft ->
+
+                                val startsAt = LocalDateTime(
+                                    LocalDate.parse(draft.date.trim()),
+                                    LocalTime.parse(draft.time.trim())
+                                ).toString()
+
+                                NewInterviewSchedule(
+                                    startsAt = startsAt,
+                                    location = draft.location.trim(),
+                                    notes = draft.notes.trim()
+                                )
                             }
+                        } catch (_: IllegalArgumentException) {
+                            error = "Please check your interview dates and times."
+                            saving = false
+                            return@launch
+                        }
+
+                        repository.publishQualitativeStudy(
+                            study = study,
+                            slots = schedules
+                        )
+
+                    } else {
+                        repository.saveStudy(study)
+                    }
+
+                    when (result) {
+                        is AppResult.Success -> {
+                            if (type == StudyType.QUALITATIVE) {
+                                onNotify(
+                                    "Research and all interview schedules published successfully!"
+                                )
+                            } else {
+                                onNotify("Research successfully published!")
+                            }
+
+                            onBack()
                         }
 
                         is AppResult.Failure -> {
-                            error = result.error.message
-                            onNotify(result.error.message ?: "Failed to save research.")
-                            null
-                        }
-                    }
+                            val message = result.error.message
+                                ?: "Unable to publish research. Please check your details and try again."
 
-                    if (savedStudy != null) {
-                        if (type == StudyType.QUALITATIVE) {
-                            var schedulingFailed = false
-
-                            // Continue from the first slot that wasn't saved.
-                            for (index in scheduledSlotCount until interviewDrafts.size) {
-                                val draft = interviewDrafts[index]
-
-                                when (
-                                    createInterviewSlot(
-                                        savedStudy,
-                                        draft.date.trim(),
-                                        draft.time.trim(),
-                                        draft.location.trim(),
-                                        draft.notes.trim()
-                                    )
-                                ) {
-                                    is AppResult.Success -> {
-                                        scheduledSlotCount = index + 1
-                                    }
-
-                                    is AppResult.Failure -> {
-                                        val message = "Study published, but interview slot ${index + 1} failed. Please press Publish again to retry."
-                                        error = message
-                                        onNotify(message)
-                                        schedulingFailed = true
-                                        break
-                                    }
-                                }
-                            }
-
-                            if (!schedulingFailed) {
-                                onNotify("Research published and interview schedules created!")
-                                onBack()
-                            }
-                        } else {
-                            onNotify("Research successfully published!")
-                            onBack()
+                            error = message
+                            onNotify(message)
                         }
                     }
 
@@ -844,5 +992,38 @@ private fun QuestionDraftCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun StudyTypeChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surface
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }

@@ -9,8 +9,42 @@ import kotlinx.datetime.LocalTime
 class CreateInterviewSlotUseCase(private val interviews: InterviewRepository) {
     suspend operator fun invoke(study: Study, date: String, time: String, location: String, notes: String): AppResult<InterviewSlot> {
         if (study.type != StudyType.QUALITATIVE) return AppResult.Failure(ValidationException("Interviews are only for qualitative studies."))
-        val startsAt = try { LocalDateTime(LocalDate.parse(date.trim()), LocalTime.parse(time.trim())).toString() }
-        catch (_: IllegalArgumentException) { return AppResult.Failure(ValidationException("Use YYYY-MM-DD and 24-hour HH:MM time.")) }
+        val startsAt = try {
+            // Convert MM-DD-YYYY into a LocalDate.
+            val dateParts = date.trim().split("-")
+            require(dateParts.size == 3)
+
+            val month = dateParts[0].toInt()
+            val day = dateParts[1].toInt()
+            val year = dateParts[2].toInt()
+
+            val parsedDate = LocalDate(year, month, day)
+
+            // Convert 12-hour time into 24-hour LocalTime.
+            val timeParts = time.trim().split(Regex("\\s+"))
+            require(timeParts.size == 2)
+
+            val clockParts = timeParts[0].split(":")
+            require(clockParts.size == 2)
+
+            val hour = clockParts[0].toInt()
+            val minute = clockParts[1].toInt()
+            val meridiem = timeParts[1].uppercase()
+
+            require(hour in 1..12 && minute in 0..59 && meridiem in setOf("AM", "PM"))
+
+            val hour24 = (hour % 12) + if (meridiem == "PM") 12 else 0
+
+            LocalDateTime(
+                parsedDate,
+                LocalTime(hour24, minute)
+            ).toString()
+
+        } catch (_: IllegalArgumentException) {
+            return AppResult.Failure(
+                ValidationException("Use MM-DD-YYYY for the date and hh:mm AM/PM for the time.")
+            )
+        }
         if (location.isBlank()) return AppResult.Failure(ValidationException("Enter the interview location or meeting link."))
         return interviews.create(study.id, startsAt, location.trim(), notes.trim())
     }

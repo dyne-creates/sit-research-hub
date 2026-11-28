@@ -1,4 +1,3 @@
-
 package compose.project.sit_research_hub.ui.screens
 
 import androidx.compose.foundation.background
@@ -148,11 +147,11 @@ fun StudyDetailScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 // STUDY INFORMATION
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -179,14 +178,14 @@ fun StudyDetailScreen(
 
                     Text(
                         text = "Research by ${item.ownerName}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
                         text = item.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 21.sp,
+                        style = MaterialTheme.typography.bodyLarge,
+                        lineHeight = 26.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -199,19 +198,19 @@ fun StudyDetailScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 "Respondent requirements",
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = 16.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 item.eligibility.description,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -229,8 +228,8 @@ fun StudyDetailScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(13.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -248,7 +247,8 @@ fun StudyDetailScreen(
                                     "Your responses are fully anonymous. Your identity " +
                                             "will not be shared with the researcher."
                                 },
-                                fontSize = 12.sp,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -259,9 +259,9 @@ fun StudyDetailScreen(
                 // QUESTIONS
                 if (item.type == StudyType.QUANTITATIVE) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 "Research questions",
                                 style = MaterialTheme.typography.titleLarge,
@@ -269,7 +269,8 @@ fun StudyDetailScreen(
                             )
                             Text(
                                 "Read each question carefully and provide your response.",
-                                fontSize = 12.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -283,12 +284,13 @@ fun StudyDetailScreen(
                                 )
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier.padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(18.dp)
                                 ) {
                                     Text(
                                         "QUESTION ${index + 1}",
-                                        fontSize = 10.sp,
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.8.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -297,6 +299,8 @@ fun StudyDetailScreen(
                                         text = question.text +
                                                 if (question.isRequired) " *" else "",
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontSize = 19.sp,
+                                        lineHeight = 28.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -310,7 +314,7 @@ fun StudyDetailScreen(
                                                         .clickable {
                                                             answers[question.id] = listOf(option)
                                                         }
-                                                        .padding(vertical = 2.dp),
+                                                        .padding(vertical = 8.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     RadioButton(
@@ -322,8 +326,9 @@ fun StudyDetailScreen(
                                                     )
                                                     Text(
                                                         text = option,
-                                                        modifier = Modifier.padding(start = 6.dp),
-                                                        fontSize = 13.sp,
+                                                        modifier = Modifier.padding(start = 10.dp),
+                                                        fontSize = 17.sp,
+                                                        lineHeight = 24.sp,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
                                                 }
@@ -348,7 +353,7 @@ fun StudyDetailScreen(
                                                                         .orEmpty() + option
                                                                 }
                                                         }
-                                                        .padding(vertical = 2.dp),
+                                                        .padding(vertical = 8.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Checkbox(
@@ -366,8 +371,9 @@ fun StudyDetailScreen(
                                                     )
                                                     Text(
                                                         text = option,
-                                                        modifier = Modifier.padding(start = 6.dp),
-                                                        fontSize = 13.sp,
+                                                        modifier = Modifier.padding(start = 10.dp),
+                                                        fontSize = 17.sp,
+                                                        lineHeight = 24.sp,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
                                                 }
@@ -377,12 +383,12 @@ fun StudyDetailScreen(
                                         QuestionType.RATING_SCALE -> {
                                             Text(
                                                 "Select a rating",
-                                                fontSize = 12.sp,
+                                                fontSize = 15.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
 
                                             Row(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
                                                 (1..question.ratingMax).forEach { value ->
                                                     FilterChip(
@@ -393,7 +399,7 @@ fun StudyDetailScreen(
                                                                 listOf(value.toString())
                                                         },
                                                         label = {
-                                                            Text(value.toString())
+                                                            Text(value.toString(), fontSize = 17.sp)
                                                         }
                                                     )
                                                 }
@@ -409,8 +415,9 @@ fun StudyDetailScreen(
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 singleLine = true,
+                                                textStyle = LocalTextStyle.current.copy(fontSize = 17.sp),
                                                 placeholder = {
-                                                    Text("Enter your answer...")
+                                                    Text("Enter your answer...", fontSize = 17.sp)
                                                 },
                                                 shape = RoundedCornerShape(10.dp)
                                             )
@@ -424,9 +431,10 @@ fun StudyDetailScreen(
                                                     answers[question.id] = listOf(it)
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
-                                                minLines = 3,
+                                                minLines = 4,
+                                                textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, lineHeight = 26.sp),
                                                 placeholder = {
-                                                    Text("Write your response here...")
+                                                    Text("Write your response here...", fontSize = 17.sp)
                                                 },
                                                 shape = RoundedCornerShape(10.dp)
                                             )
@@ -446,10 +454,10 @@ fun StudyDetailScreen(
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     "Interview schedule",
                                     style = MaterialTheme.typography.titleLarge,
@@ -457,7 +465,7 @@ fun StudyDetailScreen(
                                 )
                                 Text(
                                     "Available interview times and meeting details.",
-                                    fontSize = 12.sp,
+                                    fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -731,7 +739,7 @@ fun StudyDetailScreen(
                     text = {
                         Text(
                             "Your response has been recorded. " +
-                                "Thank you for your participation."
+                                    "Thank you for your participation."
                         )
                     },
                     confirmButton = {
@@ -758,8 +766,8 @@ fun StudyDetailScreen(
                     text = {
                         Text(
                             "Your interview schedule has been reserved. " +
-                                "The researcher may contact you through email " +
-                                "for further communication."
+                                    "The researcher may contact you through email " +
+                                    "for further communication."
                         )
                     },
                     confirmButton = {
