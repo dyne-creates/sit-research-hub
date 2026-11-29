@@ -63,6 +63,11 @@ fun AppNavHost(
             composable(Destination.HOME) {
                 HomeScreen(
                     viewModel = homeViewModel,
+                    onNotify = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
+                    },
                     onResearchClick = { researchId ->
                         selectedResearchId = researchId
                         navController.navigate(
@@ -98,7 +103,12 @@ fun AppNavHost(
 
             composable(Destination.YOUR_RESEARCHES) {
                 YourResearchesScreen(
-                    user.id,
+                    userId = user.id,
+                    onNotify = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
+                    },
                     onBack = {
                         navController.navigate(Destination.HOME)
                     },

@@ -28,6 +28,8 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.LocalDateTime
+import androidx.compose.material3.SelectableDates
+import kotlinx.datetime.todayIn
 
 
 private data class QuestionDraft(
@@ -436,9 +438,25 @@ fun AddResearchScreen(
                     }
                 }
 
-                // DATE PICKER
+
+// DATE PICKER
                 datePickerIndex?.let { index ->
-                    val datePickerState = rememberDatePickerState()
+                    val today = kotlin.time.Clock.System.now()
+                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                        .date
+
+                    val datePickerState = rememberDatePickerState(
+                        selectableDates = object : SelectableDates {
+                            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                                val date = kotlin.time.Instant
+                                    .fromEpochMilliseconds(utcTimeMillis)
+                                    .toLocalDateTime(TimeZone.UTC)
+                                    .date
+
+                                return date >= today
+                            }
+                        }
+                    )
 
                     DatePickerDialog(
                         onDismissRequest = {
@@ -455,13 +473,15 @@ fun AddResearchScreen(
                                             .toLocalDateTime(TimeZone.UTC)
                                             .date
 
-                                        interviewDrafts = interviewDrafts
-                                            .toMutableList()
-                                            .also {
-                                                it[index] = it[index].copy(
-                                                    date = selectedDate.toString()
-                                                )
-                                            }
+                                        if (selectedDate >= today) {
+                                            interviewDrafts = interviewDrafts
+                                                .toMutableList()
+                                                .also {
+                                                    it[index] = it[index].copy(
+                                                        date = selectedDate.toString()
+                                                    )
+                                                }
+                                        }
                                     }
 
                                     datePickerIndex = null
