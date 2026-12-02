@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 
+
 val ResearchBlue = Color(0xFF263A63)
 val ResearchLightBlue = Color(0xFF4776B4)
 val ResearchPaleBlue = Color(0xFFEAF0FA)
@@ -25,9 +26,9 @@ private val LightColors = lightColorScheme(
     onSecondary = Color.White,
     onBackground = Color(0xFF172033),
     onSurface = Color(0xFF172033),
+    outline = ResearchLightBlue,
     primaryContainer = Color(0xFFDCE8F8),
     onPrimaryContainer = ResearchBlue,
-
     secondaryContainer = Color(0xFFE5EDF8),
     onSecondaryContainer = ResearchBlue,
 )

@@ -1,3 +1,4 @@
+
 package compose.project.sit_research_hub.ui.screens
 
 import androidx.compose.foundation.background
@@ -35,28 +36,121 @@ fun AccountScreen(
     var programExpanded by remember { mutableStateOf(false) }
     var yearExpanded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("←", color = MaterialTheme.colorScheme.onPrimary, fontSize = 22.sp) }
-            Text("My Account", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+
+        // TOP BAR
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text(
+                    "←",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 22.sp
+                )
+            }
+
+            Text(
+                "My Account",
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(user.displayName ?: "SIT Student", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(user.email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+            // USER INFORMATION CARD
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        user.displayName ?: "SIT Student",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        user.email,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
                 }
             }
-            ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Academic information", fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { editing = !editing }) { Text(if (editing) "Cancel" else "Edit") }
+
+            // ACADEMIC INFORMATION CARD
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Academic information",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        TextButton(onClick = {
+                            editing = !editing
+                            if (!editing) {
+                                program = profile.program
+                                year = profile.yearLevel
+                                error = null
+                            }
+                        }) {
+                            Text(
+                                if (editing) "Cancel" else "Edit",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
+
                     if (editing) {
+
+                        // PROGRAM DROPDOWN
                         ExposedDropdownMenuBox(
                             expanded = programExpanded,
-                            onExpandedChange = { programExpanded = !programExpanded }
+                            onExpandedChange = {
+                                programExpanded = !programExpanded
+                            }
                         ) {
                             OutlinedTextField(
                                 value = program,
@@ -64,14 +158,25 @@ fun AccountScreen(
                                 readOnly = true,
                                 label = { Text("Program") },
                                 trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = programExpanded)
+                                    ExposedDropdownMenuDefaults.TrailingIcon(
+                                        expanded = programExpanded
+                                    )
                                 },
-                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                    focusedLabelColor = MaterialTheme.colorScheme.primary
+                                )
                             )
 
                             ExposedDropdownMenu(
                                 expanded = programExpanded,
-                                onDismissRequest = { programExpanded = false }
+                                onDismissRequest = {
+                                    programExpanded = false
+                                }
                             ) {
                                 Programs.options.forEach { option ->
                                     DropdownMenuItem(
@@ -80,8 +185,15 @@ fun AccountScreen(
                                             program = option
                                             programExpanded = false
 
-                                            val currentYear = year.firstOrNull(Char::isDigit)?.digitToIntOrNull()
-                                            if (option == "ACT-MM" && currentYear != null && currentYear > 2) {
+                                            val currentYear = year
+                                                .firstOrNull(Char::isDigit)
+                                                ?.digitToIntOrNull()
+
+                                            if (
+                                                option == "ACT-MM" &&
+                                                currentYear != null &&
+                                                currentYear > 2
+                                            ) {
                                                 year = "1st Year"
                                             }
                                         }
@@ -90,9 +202,12 @@ fun AccountScreen(
                             }
                         }
 
+                        // YEAR LEVEL DROPDOWN
                         ExposedDropdownMenuBox(
                             expanded = yearExpanded,
-                            onExpandedChange = { yearExpanded = !yearExpanded }
+                            onExpandedChange = {
+                                yearExpanded = !yearExpanded
+                            }
                         ) {
                             OutlinedTextField(
                                 value = year,
@@ -100,64 +215,140 @@ fun AccountScreen(
                                 readOnly = true,
                                 label = { Text("Year level") },
                                 trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = yearExpanded)
+                                    ExposedDropdownMenuDefaults.TrailingIcon(
+                                        expanded = yearExpanded
+                                    )
                                 },
-                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                    focusedLabelColor = MaterialTheme.colorScheme.primary
+                                )
                             )
 
                             ExposedDropdownMenu(
                                 expanded = yearExpanded,
-                                onDismissRequest = { yearExpanded = false }
-                            ) {
-                                (if (program == "ACT-MM") {
-                                    listOf("1st Year", "2nd Year")
-                                } else {
-                                    listOf("1st Year", "2nd Year", "3rd Year", "4th Year")
-                                }).forEach { option ->
-                                    DropdownMenuItem(
-                                        text = { Text(option) },
-                                        onClick = {
-                                            year = option
-                                            yearExpanded = false
-                                        }
-                                    )
+                                onDismissRequest = {
+                                    yearExpanded = false
                                 }
+                            ) {
+                                (
+                                        if (program == "ACT-MM") {
+                                            listOf("1st Year", "2nd Year")
+                                        } else {
+                                            listOf(
+                                                "1st Year",
+                                                "2nd Year",
+                                                "3rd Year",
+                                                "4th Year"
+                                            )
+                                        }
+                                        ).forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option) },
+                                            onClick = {
+                                                year = option
+                                                yearExpanded = false
+                                            }
+                                        )
+                                    }
                             }
                         }
-                        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                        Button(onClick = {
-                            val level = year.firstOrNull(Char::isDigit)?.digitToIntOrNull()
-                            error = when {
-                                program !in Programs.options -> "Choose a valid academic program."
-                                level !in Programs.yearLevels -> "Choose a valid year level."
-                                program == "ACT-MM" && level !in 1..2 -> "ACT-MM is available only for first and second year."
-                                else -> null
-                            }
-                            if (error == null) { onSaveProfile(StudentProfile(program, year)); editing = false }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Save academic information") }
+
+                        // ERROR MESSAGE
+                        error?.let {
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        // SAVE BUTTON
+                        Button(
+                            onClick = {
+                                val level = year
+                                    .firstOrNull(Char::isDigit)
+                                    ?.digitToIntOrNull()
+
+                                error = when {
+                                    program !in Programs.options ->
+                                        "Choose a valid academic program."
+
+                                    level !in Programs.yearLevels ->
+                                        "Choose a valid year level."
+
+                                    program == "ACT-MM" && level !in 1..2 ->
+                                        "ACT-MM is available only for first and second year."
+
+                                    else -> null
+                                }
+
+                                if (error == null) {
+                                    onSaveProfile(StudentProfile(program, year))
+                                    editing = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Text("Save academic information")
+                        }
+
                     } else {
-                        Text("Program: ${profile.program}")
-                        Text("Year level: ${profile.yearLevel}")
+
+                        Text(
+                            "Program: ${profile.program}",
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Text(
+                            "Year level: ${profile.yearLevel}",
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
+
+            // ACCOUNT NAVIGATION
             AccountLink("My Responses", onMyResponses)
+
             AccountLink("Interview Schedules", onInterviewSchedules)
-            TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Log Out", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
+
+            // LOG OUT
+            TextButton(
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Log Out",
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
 
-
 @Composable
-private fun AccountLink(label: String, onClick: () -> Unit) {
+private fun AccountLink(
+    label: String,
+    onClick: () -> Unit
+) {
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         border = CardDefaults.outlinedCardBorder()
     ) {

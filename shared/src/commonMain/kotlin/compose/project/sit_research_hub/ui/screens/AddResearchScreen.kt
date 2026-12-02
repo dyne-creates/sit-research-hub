@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,14 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import compose.project.sit_research_hub.domain.model.*
 import compose.project.sit_research_hub.domain.repository.StudyRepository
 import compose.project.sit_research_hub.domain.usecase.ValidateStudyUseCase
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -29,14 +31,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.LocalDateTime
 import androidx.compose.material3.SelectableDates
-import kotlinx.datetime.todayIn
-
 
 private data class QuestionDraft(
     val prompt: String = "",
     val type: QuestionType = QuestionType.SHORT_ANSWER,
     val options: List<String> = listOf(""),
-    val ratingMax: Int = 5
+    // String allows the field to be cleared while editing.
+    val ratingMax: String = "5"
 )
 
 private data class InterviewDraft(
@@ -67,8 +68,6 @@ fun AddResearchScreen(
     val validate = koinInject<ValidateStudyUseCase>()
     val scope = rememberCoroutineScope()
 
-
-
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
 
@@ -87,7 +86,6 @@ fun AddResearchScreen(
     var type by remember {
         mutableStateOf(StudyType.QUALITATIVE)
     }
-
 
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -164,7 +162,6 @@ fun AddResearchScreen(
             description = "Specify which students are eligible to participate."
         ) {
 
-            // ELIGIBLE PROGRAMS
             Text(
                 text = "Eligible programs",
                 fontWeight = FontWeight.SemiBold,
@@ -212,8 +209,6 @@ fun AddResearchScreen(
                         selectedPrograms = updatedPrograms
 
                         // ACT-MM only offers year levels 1 and 2.
-                        // Remove year levels 3 and 4 if ACT-MM becomes
-                        // the only selected program.
                         if (updatedPrograms == setOf("ACT-MM")) {
                             selectedYears = selectedYears.intersect(
                                 setOf(1, 2)
@@ -225,7 +220,6 @@ fun AddResearchScreen(
 
             Spacer(modifier = Modifier.height(5.dp))
 
-            // ELIGIBLE YEAR LEVELS
             Text(
                 text = "Eligible year levels",
                 fontWeight = FontWeight.SemiBold,
@@ -366,7 +360,9 @@ fun AddResearchScreen(
                                 label = { Text("Interview date") },
                                 placeholder = { Text("MM-DD-YYYY") },
                                 trailingIcon = {
-                                    TextButton(onClick = { datePickerIndex = index }) {
+                                    TextButton(
+                                        onClick = { datePickerIndex = index }
+                                    ) {
                                         Text("Choose")
                                     }
                                 },
@@ -395,7 +391,9 @@ fun AddResearchScreen(
                                 label = { Text("Interview time") },
                                 placeholder = { Text("hh:mm AM/PM") },
                                 trailingIcon = {
-                                    TextButton(onClick = { timePickerIndex = index }) {
+                                    TextButton(
+                                        onClick = { timePickerIndex = index }
+                                    ) {
                                         Text("Choose")
                                     }
                                 },
@@ -414,7 +412,9 @@ fun AddResearchScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Location / meeting link") },
-                                placeholder = { Text("Room, office, or online meeting link") },
+                                placeholder = {
+                                    Text("Room, office, or online meeting link")
+                                },
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
                             )
@@ -430,7 +430,9 @@ fun AddResearchScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Notes (optional)") },
-                                placeholder = { Text("Additional instructions for respondents") },
+                                placeholder = {
+                                    Text("Additional instructions for respondents")
+                                },
                                 minLines = 2,
                                 shape = RoundedCornerShape(10.dp)
                             )
@@ -438,8 +440,7 @@ fun AddResearchScreen(
                     }
                 }
 
-
-// DATE PICKER
+                // DATE PICKER
                 datePickerIndex?.let { index ->
                     val today = kotlin.time.Clock.System.now()
                         .toLocalDateTime(TimeZone.currentSystemDefault())
@@ -447,7 +448,9 @@ fun AddResearchScreen(
 
                     val datePickerState = rememberDatePickerState(
                         selectableDates = object : SelectableDates {
-                            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                            override fun isSelectableDate(
+                                utcTimeMillis: Long
+                            ): Boolean {
                                 val date = kotlin.time.Instant
                                     .fromEpochMilliseconds(utcTimeMillis)
                                     .toLocalDateTime(TimeZone.UTC)
@@ -465,7 +468,8 @@ fun AddResearchScreen(
                         confirmButton = {
                             TextButton(
                                 onClick = {
-                                    val selectedMillis = datePickerState.selectedDateMillis
+                                    val selectedMillis =
+                                        datePickerState.selectedDateMillis
 
                                     if (selectedMillis != null) {
                                         val selectedDate = Instant
@@ -491,7 +495,9 @@ fun AddResearchScreen(
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { datePickerIndex = null }) {
+                            TextButton(
+                                onClick = { datePickerIndex = null }
+                            ) {
                                 Text("Cancel")
                             }
                         }
@@ -500,13 +506,15 @@ fun AddResearchScreen(
                     }
                 }
 
-// TIME PICKER
+                // TIME PICKER
                 timePickerIndex?.let { index ->
                     val currentTime = interviewDrafts.getOrNull(index)?.time
                         ?.split(":")
 
-                    val initialHour = currentTime?.getOrNull(0)?.toIntOrNull() ?: 9
-                    val initialMinute = currentTime?.getOrNull(1)?.toIntOrNull() ?: 0
+                    val initialHour =
+                        currentTime?.getOrNull(0)?.toIntOrNull() ?: 9
+                    val initialMinute =
+                        currentTime?.getOrNull(1)?.toIntOrNull() ?: 0
 
                     val timePickerState = rememberTimePickerState(
                         initialHour = initialHour,
@@ -543,12 +551,15 @@ fun AddResearchScreen(
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { timePickerIndex = null }) {
+                            TextButton(
+                                onClick = { timePickerIndex = null }
+                            ) {
                                 Text("Cancel")
                             }
                         }
                     )
                 }
+
                 OutlinedButton(
                     onClick = {
                         interviewDrafts = interviewDrafts + InterviewDraft()
@@ -562,7 +573,6 @@ fun AddResearchScreen(
         }
 
         // SECTION 4: RESEARCH QUESTIONS
-
         if (type == StudyType.QUANTITATIVE) {
             FormSection(
                 title = "Research questions",
@@ -617,34 +627,53 @@ fun AddResearchScreen(
             shape = RoundedCornerShape(12.dp),
             onClick = {
 
+                // Validate rating-scale maximums before creating questions.
+                val missingRatingMaximum = questionDrafts.withIndex().firstOrNull {
+                    it.value.type == QuestionType.RATING_SCALE &&
+                            it.value.ratingMax.isBlank()
+                }
+
+                if (missingRatingMaximum != null) {
+                    error = "Question ${missingRatingMaximum.index + 1}: rating scale maximum is required."
+                    return@Button
+                }
+
+                val invalidRatingMaximum = questionDrafts.withIndex().firstOrNull {
+                    val value = it.value.ratingMax.toIntOrNull()
+
+                    it.value.type == QuestionType.RATING_SCALE &&
+                            (value == null || value !in 3..10)
+                }
+
+                if (invalidRatingMaximum != null) {
+                    error = "Question ${invalidRatingMaximum.index + 1}: enter a rating scale maximum from 3 to 10."
+                    return@Button
+                }
+
                 val questions = if (type == StudyType.QUALITATIVE) {
                     emptyList()
                 } else {
                     questionDrafts.mapIndexed { index, draft ->
-                    Question(
-                        id = "q${index + 1}",
-                        text = draft.prompt.trim(),
-                        type = draft.type,
-                        options = if (draft.type.hasOptions) {
-                            draft.options
-                                .map{ it.trim()}
-                                .filter{ it.isNotEmpty() }
-                        } else {
-                            emptyList()
-                        },
-                        ratingMax = draft.ratingMax
-                    )
+                        Question(
+                            id = "q${index + 1}",
+                            text = draft.prompt.trim(),
+                            type = draft.type,
+                            options = if (draft.type.hasOptions) {
+                                draft.options
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                            } else {
+                                emptyList()
+                            },
+                            ratingMax = draft.ratingMax.toIntOrNull() ?: 0
+                        )
                     }
                 }
 
                 // Convert UI selections into the existing eligibility model.
-                //
                 // An empty program list means all programs.
                 // An empty year list means all year levels.
-                //
-                // Exception: ACT-MM only has years 1 and 2.
-                // Therefore, selecting All year levels for ACT-MM
-                // must save [1, 2], not an empty list.
+                // ACT-MM only has years 1 and 2.
 
                 val programsToSave = selectedPrograms
                     .sortedBy { programOptions.indexOf(it) }
@@ -740,8 +769,8 @@ fun AddResearchScreen(
 
                     val result = if (type == StudyType.QUALITATIVE) {
 
-                        // Convert the selected dates and times into the format
-                        // expected by the existing database.
+                        // Convert the selected dates and times into the
+                        // format expected by the existing database.
                         val schedules = try {
                             interviewDrafts.map { draft ->
 
@@ -934,11 +963,34 @@ private fun QuestionDraftCard(
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 QuestionType.entries.forEach { value ->
+                    val interactionSource = remember {
+                        MutableInteractionSource()
+                    }
+                    val isHovered by interactionSource.collectIsHoveredAsState()
+                    val selected = draft.type == value
+
                     FilterChip(
-                        selected = draft.type == value,
+                        selected = selected,
                         onClick = {
                             onDraftChange(draft.copy(type = value))
                         },
+                        interactionSource = interactionSource,
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = if (isHovered) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = MaterialTheme.colorScheme.primary
+                        ),
                         label = {
                             Text(
                                 text = value.label,
@@ -994,19 +1046,24 @@ private fun QuestionDraftCard(
 
             if (draft.type == QuestionType.RATING_SCALE) {
                 OutlinedTextField(
-                    value = draft.ratingMax.toString(),
-                    onValueChange = {
+                    value = draft.ratingMax,
+                    onValueChange = { updatedValue ->
                         onDraftChange(
                             draft.copy(
-                                ratingMax = it.toIntOrNull() ?: 5
+                                ratingMax = updatedValue.filter { it.isDigit() }
                             )
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Rating scale maximum") },
-                    supportingText = {
-                        Text("Choose a maximum value from 3 to 10.")
+                    label = { Text("Rating scale maximum *") },
+                    placeholder = {
+                        Text("Enter a value from 3 to 10")
                     },
+                    supportingText = {
+                        Text("Required. Enter a maximum value from 3 to 10.")
+                    },
+                    isError = draft.ratingMax.isNotBlank() &&
+                            (draft.ratingMax.toIntOrNull()?.let { it !in 3..10 } ?: true),
                     singleLine = true,
                     shape = RoundedCornerShape(10.dp)
                 )

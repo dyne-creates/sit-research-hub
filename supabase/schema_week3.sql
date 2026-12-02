@@ -248,3 +248,4 @@ revoke all on function public.publish_qualitative_study(jsonb, jsonb)
 
 grant execute on function public.publish_qualitative_study(jsonb, jsonb)
 to authenticated;
+                                                          NOTIFY pgrst, 'reload schema';
