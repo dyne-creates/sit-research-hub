@@ -104,7 +104,7 @@ class CreateInterviewSlotUseCaseTest {
     fun invalidTimeReturnsFailure() = runTest {
         val result = useCase(
             createStudy(),
-            "2026-12-01",
+            "12-01-2026",
             "25:00",
             "UB Campus",
             ""
@@ -119,8 +119,8 @@ class CreateInterviewSlotUseCaseTest {
     fun blankLocationReturnsFailure() = runTest {
         val result = useCase(
             createStudy(),
-            "2026-12-01",
-            "10:00",
+            "12-01-2026",
+            "10:00 AM",
             "   ",
             ""
         )
@@ -134,8 +134,8 @@ class CreateInterviewSlotUseCaseTest {
     fun validInterviewSlotIsCreatedSuccessfully() = runTest {
         val result = useCase(
             createStudy(),
-            "2026-12-01",
-            "10:30",
+            "12-01-2026",
+            "10:30 AM",
             "UB Campus",
             "Bring your student ID"
         )
@@ -151,8 +151,8 @@ class CreateInterviewSlotUseCaseTest {
     fun locationAndNotesAreTrimmed() = runTest {
         useCase(
             createStudy(),
-            "2026-12-01",
-            "10:30",
+            "12-01-2026",
+            "10:30 AM",
             "  UB Campus  ",
             "  Bring your student ID  "
         )
@@ -169,8 +169,8 @@ class CreateInterviewSlotUseCaseTest {
 
         val result = useCase(
             createStudy(),
-            "2026-12-01",
-            "10:30",
+            "12-01-2026",
+            "10:30 AM",
             "UB Campus",
             ""
         )
