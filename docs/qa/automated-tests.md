@@ -14,7 +14,8 @@ Automated testing verifies the shared business logic of SIT Research HUB. It che
 | Programming Language | Kotlin |
 | Testing Framework | Kotlin Test |
 | Additional Library | Kotlinx Coroutines Test |
-| Test Location | shared/src/commonTest |
+| Shared Test Location | shared/src/commonTest |
+| JVM-only Test Location | shared/src/jvmTest |
 | Execution Environment | IntelliJ IDEA Terminal |
 | Test Command | `.\gradlew.bat :shared:jvmTest` |
 
@@ -31,10 +32,10 @@ The project contains eight automated test suites under:
 | 3 | ValidateStudyUseCaseTest | 13 | Passed |
 | 4 | ComputeResultsUseCaseTest | 11 | Passed |
 | 5 | ChooseInterviewSlotUseCaseTest | 5 | Passed |
-| 6 | CreateInterviewSlotUseCaseTest | 6 | Passed |
+| 6 | CreateInterviewSlotUseCaseTest | 7 | Retest Required |
 | 7 | SubmitResponseUseCaseTest | 10 | Passed |
-| 8 | ValidateAnswersUseCaseTest | 16 | Passed |
-| | **Total** | **84** | **Passed** |
+| 8 | ValidateAnswersUseCaseTest | 17 | Passed |
+| | **Shared-test total** | **86** | **Retest Required** |
 
 ## 4. Test Coverage
 
@@ -61,22 +62,24 @@ Command:
 
 Actual Result:
 
-The Gradle test execution completed successfully. All eight test suites passed, with a total of 84 successful tests.
+The test command runs 86 shared tests and four JVM-only tests, for 90 tests in total.
+
+The last full test run reported three failures in `CreateInterviewSlotUseCaseTest`. The failed tests used the old `YYYY-MM-DD` and 24-hour time format. The current interview-slot feature expects `MM-DD-YYYY` and `hh:mm AM/PM`. The test inputs were corrected. Run the command again and record the final result before marking this suite as Passed.
 
 ## 6. Test Summary
 
 | Category | Result |
 |---|---:|
-| Total Test Suites | 8 |
-| Total Test Cases | 84 |
-| Passed | 84 |
-| Failed | 0 |
-| Execution Status | Successful |
+| Shared Test Suites | 8 |
+| Shared Test Cases | 86 |
+| JVM-only Test Cases | 4 |
+| Total Test Cases | 90 |
+| Execution Status | Retest Required |
 
 ## 7. Conclusion
 
-The automated testing results show that all 84 tests passed across the eight test suites.
+The project contains 86 shared automated tests across eight test suites. The JVM test command also runs four desktop-only tests.
 
-The tests verified important shared business logic, including research filtering, eligibility checking, study validation, results computation, interview scheduling, response submission, and answer validation.
+The tests verify research filtering, eligibility checking, study validation, result calculations, interview scheduling, response submission, and answer validation.
 
-These results support the stability of the tested shared logic. Manual testing is still needed to verify user interface behavior, navigation, and integration with external services.
+Run the test command again after the interview-slot input correction. Manual testing is still needed for user interface behavior, navigation, and external-service integration.

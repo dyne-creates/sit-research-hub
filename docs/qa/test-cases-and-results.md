@@ -90,7 +90,7 @@ Failed and blocked cases require developer review and retesting after the corres
 
 Automated tests verify shared Kotlin business logic and use cases.
 
-The following eight test suites passed using the JVM test task.
+The project contains eight shared test suites. They contain 86 `commonTest` cases. The JVM task also runs four JVM-only cases, for 90 tests in total.
 
 | No. | Automated Test Suite | Result |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ The following eight test suites passed using the JVM test task.
 | AT-003 | ValidateStudyUseCaseTest | Pass |
 | AT-004 | ComputeResultsUseCaseTest | Pass |
 | AT-005 | ChooseInterviewSlotUseCaseTest | Pass |
-| AT-006 | CreateInterviewSlotUseCaseTest | Pass |
+| AT-006 | CreateInterviewSlotUseCaseTest | Retest Required |
 | AT-007 | SubmitResponseUseCaseTest | Pass |
 | AT-008 | ValidateAnswersUseCaseTest | Pass |
 
@@ -113,7 +113,9 @@ Command used:
 
 Actual Result:
 
-The Gradle test task completed successfully. All eight test suites passed.
+The last full JVM run completed 90 tests and reported three failures in `CreateInterviewSlotUseCaseTest`. The affected tests used an old interview date and time format. Their inputs were updated to match the current feature rule: `MM-DD-YYYY` and `hh:mm AM/PM`.
+
+Run the command again after the correction, then replace `Retest Required` with `Pass` when the output reports zero failures.
 
 The automated tests cover:
 
