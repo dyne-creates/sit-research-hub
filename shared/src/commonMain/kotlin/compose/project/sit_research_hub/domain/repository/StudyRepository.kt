@@ -8,5 +8,9 @@ interface StudyRepository {
     suspend fun refresh(): AppResult<Unit>
     suspend fun getStudy(id: String): AppResult<Study>
     suspend fun saveStudy(study: Study): AppResult<Study>
+    suspend fun publishQualitativeStudy(
+        study: Study,
+        slots: List<NewInterviewSchedule>
+    ): AppResult<Study>
     suspend fun setStatus(id: String, status: StudyStatus): AppResult<Unit>
 }

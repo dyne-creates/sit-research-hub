@@ -3,6 +3,9 @@ package compose.project.sit_research_hub.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,9 +24,15 @@ import compose.project.sit_research_hub.domain.repository.InterviewRepository
 import compose.project.sit_research_hub.domain.usecase.SubmitResponseUseCase
 import compose.project.sit_research_hub.domain.usecase.CreateInterviewSlotUseCase
 import compose.project.sit_research_hub.domain.usecase.ChooseInterviewSlotUseCase
+import compose.project.sit_research_hub.ui.theme.ResearchBlue
+import compose.project.sit_research_hub.ui.theme.ResearchPaleBlue
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyDetailScreen(
     researchId: String,
@@ -43,11 +52,25 @@ fun StudyDetailScreen(
     var loadError by remember(researchId) { mutableStateOf<String?>(null) }
     var message by remember(researchId) { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
-    var slots by remember(researchId) { mutableStateOf<List<InterviewSlot>>(emptyList()) }
+
+    var slots by remember(researchId) {
+        mutableStateOf<List<InterviewSlot>>(emptyList())
+    }
+
+    var showResponseSuccess by remember(researchId) {
+        mutableStateOf(false)
+    }
+
+    var showInterviewSuccess by remember(researchId) {
+        mutableStateOf(false)
+    }
 
     var interviewDate by remember { mutableStateOf("") }
     var interviewTime by remember { mutableStateOf("") }
     var interviewLocation by remember { mutableStateOf("") }
+
+    var showInterviewDatePicker by remember { mutableStateOf(false) }
+    var showInterviewTimePicker by remember { mutableStateOf(false) }
 
     val answers = remember(researchId) {
         mutableStateMapOf<String, List<String>>()
@@ -61,12 +84,17 @@ fun StudyDetailScreen(
                 if (result.data.type == StudyType.QUALITATIVE) {
                     when (val slotResult = interviews.slots(researchId)) {
                         is AppResult.Success -> slots = slotResult.data
-                        is AppResult.Failure -> message = slotResult.error.message
+
+                        is AppResult.Failure -> {
+                            message = slotResult.error.message
+                        }
                     }
                 }
             }
 
-            is AppResult.Failure -> loadError = result.error.message
+            is AppResult.Failure -> {
+                loadError = result.error.message
+            }
         }
     }
 
@@ -76,8 +104,6 @@ fun StudyDetailScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         // TOP BAR
-
-// TOP BAR
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface,
@@ -120,7 +146,9 @@ fun StudyDetailScreen(
             ) {
                 if (loadError == null) {
                     CircularProgressIndicator()
+
                     Spacer(modifier = Modifier.height(16.dp))
+
                     Text(
                         "Loading study...",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -131,7 +159,9 @@ fun StudyDetailScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
+
                     Spacer(modifier = Modifier.height(8.dp))
+
                     Text(
                         loadError.orEmpty(),
                         color = MaterialTheme.colorScheme.error
@@ -148,11 +178,12 @@ fun StudyDetailScreen(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+
                 // STUDY INFORMATION
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -179,14 +210,14 @@ fun StudyDetailScreen(
 
                     Text(
                         text = "Research by ${item.ownerName}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
                         text = item.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 21.sp,
+                        style = MaterialTheme.typography.bodyLarge,
+                        lineHeight = 26.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -199,35 +230,39 @@ fun StudyDetailScreen(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 "Respondent requirements",
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = 16.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+
                             Text(
                                 item.eligibility.description,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
 
-                // ANONYMOUS NOTICE
-                if (item.type == StudyType.QUALITATIVE) {
+                // RESPONDENT PRIVACY NOTICE
+                if (
+                    item.type == StudyType.QUALITATIVE ||
+                    item.type == StudyType.QUANTITATIVE
+                ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(13.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -237,189 +272,253 @@ fun StudyDetailScreen(
                             )
 
                             Text(
-                                "For qualitative studies, your name and email address " +
-                                        "will be recorded to facilitate communication and interview scheduling. " +
-                                        "Your responses will remain confidential.",
-                                fontSize = 12.sp,
+                                text = if (item.type == StudyType.QUALITATIVE) {
+                                    "For qualitative studies, your name and email address " +
+                                            "will be recorded to facilitate communication and interview scheduling. " +
+                                            "Your responses will remain confidential."
+                                } else {
+                                    "Your responses are fully anonymous. Your identity " +
+                                            "will not be shared with the researcher."
+                                },
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
                 }
 
-                // QUESTIONS
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "Research questions",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Read each question carefully and provide your response.",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    item.questions.forEachIndexed { index, question ->
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.elevatedCardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            )
+                // QUANTITATIVE QUESTIONS
+                if (item.type == StudyType.QUANTITATIVE) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            Text(
+                                "Research questions",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                "Read each question carefully and provide your response.",
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        item.questions.forEachIndexed { index, question ->
+                            ElevatedCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.elevatedCardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                )
                             ) {
-                                Text(
-                                    "QUESTION ${index + 1}",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Column(
+                                    modifier = Modifier.padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                                ) {
+                                    Text(
+                                        "QUESTION ${index + 1}",
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
 
-                                Text(
-                                    text = question.text +
-                                            if (question.isRequired) " *" else "",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                                    Text(
+                                        text = question.text +
+                                                if (question.isRequired) " *" else "",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontSize = 19.sp,
+                                        lineHeight = 28.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
 
-                                when (question.type) {
-                                    QuestionType.MULTIPLE_CHOICE -> {
-                                        question.options.forEach { option ->
+                                    when (question.type) {
+
+                                        // MULTIPLE CHOICE
+                                        QuestionType.MULTIPLE_CHOICE -> {
+                                            question.options.forEach { option ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable {
+                                                            answers[question.id] = listOf(option)
+                                                        }
+                                                        .padding(vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    RadioButton(
+                                                        selected = answers[question.id]
+                                                            ?.contains(option) == true,
+                                                        onClick = {
+                                                            answers[question.id] = listOf(option)
+                                                        }
+                                                    )
+
+                                                    Text(
+                                                        text = option,
+                                                        modifier = Modifier.padding(start = 10.dp),
+                                                        fontSize = 17.sp,
+                                                        lineHeight = 24.sp,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // CHECKBOX
+                                        QuestionType.CHECKBOX -> {
+                                            question.options.forEach { option ->
+                                                val selected =
+                                                    option in answers[question.id].orEmpty()
+
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable {
+                                                            answers[question.id] =
+                                                                if (selected) {
+                                                                    answers[question.id]
+                                                                        .orEmpty() - option
+                                                                } else {
+                                                                    answers[question.id]
+                                                                        .orEmpty() + option
+                                                                }
+                                                        }
+                                                        .padding(vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Checkbox(
+                                                        checked = selected,
+                                                        onCheckedChange = { checked ->
+                                                            answers[question.id] =
+                                                                if (checked) {
+                                                                    answers[question.id]
+                                                                        .orEmpty() + option
+                                                                } else {
+                                                                    answers[question.id]
+                                                                        .orEmpty() - option
+                                                                }
+                                                        }
+                                                    )
+
+                                                    Text(
+                                                        text = option,
+                                                        modifier = Modifier.padding(start = 10.dp),
+                                                        fontSize = 17.sp,
+                                                        lineHeight = 24.sp,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // RATING SCALE
+                                        QuestionType.RATING_SCALE -> {
+                                            Text(
+                                                "Select a rating",
+                                                fontSize = 15.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clickable {
-                                                        answers[question.id] = listOf(option)
-                                                    }
-                                                    .padding(vertical = 2.dp),
-                                                verticalAlignment = Alignment.CenterVertically
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                RadioButton(
-                                                    selected = answers[question.id]
-                                                        ?.contains(option) == true,
-                                                    onClick = {
-                                                        answers[question.id] = listOf(option)
+                                                (1..question.ratingMax).forEach { value ->
+                                                    val interactionSource = remember {
+                                                        MutableInteractionSource()
                                                     }
-                                                )
-                                                Text(
-                                                    text = option,
-                                                    modifier = Modifier.padding(start = 6.dp),
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-                                    }
 
-                                    QuestionType.CHECKBOX -> {
-                                        question.options.forEach { option ->
-                                            val selected =
-                                                option in answers[question.id].orEmpty()
+                                                    val isHovered by interactionSource
+                                                        .collectIsHoveredAsState()
 
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        answers[question.id] =
-                                                            if (selected) {
-                                                                answers[question.id]
-                                                                    .orEmpty() - option
+                                                    val selected = answers[question.id]
+                                                        ?.firstOrNull() == value.toString()
+
+                                                    FilterChip(
+                                                        selected = selected,
+                                                        onClick = {
+                                                            answers[question.id] =
+                                                                listOf(value.toString())
+                                                        },
+                                                        interactionSource = interactionSource,
+                                                        colors = FilterChipDefaults.filterChipColors(
+                                                            containerColor = if (isHovered) {
+                                                                ResearchPaleBlue
                                                             } else {
-                                                                answers[question.id]
-                                                                    .orEmpty() + option
-                                                            }
-                                                    }
-                                                    .padding(vertical = 2.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Checkbox(
-                                                    checked = selected,
-                                                    onCheckedChange = { checked ->
-                                                        answers[question.id] =
-                                                            if (checked) {
-                                                                answers[question.id]
-                                                                    .orEmpty() + option
-                                                            } else {
-                                                                answers[question.id]
-                                                                    .orEmpty() - option
-                                                            }
-                                                    }
-                                                )
-                                                Text(
-                                                    text = option,
-                                                    modifier = Modifier.padding(start = 6.dp),
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
+                                                                MaterialTheme.colorScheme.surface
+                                                            },
+                                                            labelColor = ResearchBlue,
+                                                            selectedContainerColor = ResearchBlue,
+                                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                                        ),
+                                                        label = {
+                                                            Text(
+                                                                value.toString(),
+                                                                fontSize = 17.sp
+                                                            )
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
-                                    }
 
-                                    QuestionType.RATING_SCALE -> {
-                                        Text(
-                                            "Select a rating",
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            (1..question.ratingMax).forEach { value ->
-                                                FilterChip(
-                                                    selected = answers[question.id]
-                                                        ?.firstOrNull() == value.toString(),
-                                                    onClick = {
-                                                        answers[question.id] =
-                                                            listOf(value.toString())
-                                                    },
-                                                    label = {
-                                                        Text(value.toString())
-                                                    }
-                                                )
-                                            }
+                                        // SHORT ANSWER
+                                        QuestionType.SHORT_ANSWER -> {
+                                            OutlinedTextField(
+                                                value = answers[question.id]
+                                                    ?.firstOrNull().orEmpty(),
+                                                onValueChange = {
+                                                    answers[question.id] = listOf(it)
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                singleLine = true,
+                                                textStyle = LocalTextStyle.current.copy(
+                                                    fontSize = 17.sp
+                                                ),
+                                                placeholder = {
+                                                    Text(
+                                                        "Enter your answer...",
+                                                        fontSize = 17.sp
+                                                    )
+                                                },
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
                                         }
-                                    }
 
-                                    QuestionType.SHORT_ANSWER -> {
-                                        OutlinedTextField(
-                                            value = answers[question.id]
-                                                ?.firstOrNull().orEmpty(),
-                                            onValueChange = {
-                                                answers[question.id] = listOf(it)
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            singleLine = true,
-                                            placeholder = {
-                                                Text("Enter your answer...")
-                                            },
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
-                                    }
-
-                                    QuestionType.PARAGRAPH -> {
-                                        OutlinedTextField(
-                                            value = answers[question.id]
-                                                ?.firstOrNull().orEmpty(),
-                                            onValueChange = {
-                                                answers[question.id] = listOf(it)
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            minLines = 3,
-                                            placeholder = {
-                                                Text("Write your response here...")
-                                            },
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
+                                        // PARAGRAPH
+                                        QuestionType.PARAGRAPH -> {
+                                            OutlinedTextField(
+                                                value = answers[question.id]
+                                                    ?.firstOrNull().orEmpty(),
+                                                onValueChange = {
+                                                    answers[question.id] = listOf(it)
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                minLines = 4,
+                                                textStyle = LocalTextStyle.current.copy(
+                                                    fontSize = 17.sp,
+                                                    lineHeight = 26.sp
+                                                ),
+                                                placeholder = {
+                                                    Text(
+                                                        "Write your response here...",
+                                                        fontSize = 17.sp
+                                                    )
+                                                },
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -427,29 +526,36 @@ fun StudyDetailScreen(
                     }
                 }
 
-                // INTERVIEW SCHEDULE
+                // QUALITATIVE INTERVIEW SCHEDULE
                 if (item.type == StudyType.QUALITATIVE) {
                     ElevatedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.elevatedCardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Text(
                                     "Interview schedule",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
+
                                 Text(
                                     "Available interview times and meeting details.",
-                                    fontSize = 12.sp,
+                                    fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
+                            // RESEARCHER: ADD INTERVIEW SLOT
                             if (isOwner) {
                                 Text(
                                     "Add an interview slot",
@@ -457,52 +563,118 @@ fun StudyDetailScreen(
                                     fontSize = 13.sp
                                 )
 
+                                // INTERVIEW DATE PICKER FIELD
                                 OutlinedTextField(
-                                    value = interviewDate,
-                                    onValueChange = { interviewDate = it },
+                                    value = interviewDate
+                                        .takeIf { it.isNotBlank() }
+                                        ?.let { date ->
+                                            val parsed =
+                                                kotlinx.datetime.LocalDate.parse(date)
+
+                                            "${(parsed.month.ordinal + 1).toString().padStart(2, '0')}-" +
+                                                    "${parsed.day.toString().padStart(2, '0')}-" +
+                                                    parsed.year
+                                        } ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Date (YYYY-MM-DD)") },
+                                    label = { Text("Interview date") },
+                                    placeholder = { Text("MM-DD-YYYY") },
+                                    trailingIcon = {
+                                        TextButton(
+                                            onClick = {
+                                                showInterviewDatePicker = true
+                                            }
+                                        ) {
+                                            Text("Choose")
+                                        }
+                                    },
                                     singleLine = true,
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // INTERVIEW TIME PICKER FIELD
                                 OutlinedTextField(
-                                    value = interviewTime,
-                                    onValueChange = { interviewTime = it },
+                                    value = interviewTime
+                                        .takeIf { it.isNotBlank() }
+                                        ?.let { time ->
+                                            val parts = time.split(":")
+                                            val hour = parts[0].toInt()
+                                            val minute = parts[1]
+                                            val period = if (hour >= 12) "PM" else "AM"
+
+                                            val hour12 = when (hour % 12) {
+                                                0 -> 12
+                                                else -> hour % 12
+                                            }
+
+                                            "${hour12.toString().padStart(2, '0')}:$minute $period"
+                                        } ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Time (HH:MM)") },
+                                    label = { Text("Interview time") },
+                                    placeholder = { Text("hh:mm AM/PM") },
+                                    trailingIcon = {
+                                        TextButton(
+                                            onClick = {
+                                                showInterviewTimePicker = true
+                                            }
+                                        ) {
+                                            Text("Choose")
+                                        }
+                                    },
                                     singleLine = true,
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // LOCATION
                                 OutlinedTextField(
                                     value = interviewLocation,
-                                    onValueChange = { interviewLocation = it },
+                                    onValueChange = {
+                                        interviewLocation = it
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Location or meeting link") },
+                                    label = {
+                                        Text("Location or meeting link")
+                                    },
                                     singleLine = true,
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // ADD INTERVIEW SLOT BUTTON
                                 Button(
                                     onClick = {
-                                        scope.launch {
-                                            when (
-                                                val result = createSlot(
-                                                    item,
-                                                    interviewDate,
-                                                    interviewTime,
-                                                    interviewLocation,
-                                                    ""
-                                                )
-                                            ) {
-                                                is AppResult.Success -> {
-                                                    slots = slots + result.data
-                                                    message = "Interview slot added."
-                                                }
+                                        if (
+                                            interviewDate.isBlank() ||
+                                            interviewTime.isBlank() ||
+                                            interviewLocation.isBlank()
+                                        ) {
+                                            message =
+                                                "Please choose a date and time and enter a location."
+                                        } else {
+                                            scope.launch {
+                                                when (
+                                                    val result = createSlot(
+                                                        item,
+                                                        interviewDate,
+                                                        interviewTime,
+                                                        interviewLocation,
+                                                        ""
+                                                    )
+                                                ) {
+                                                    is AppResult.Success -> {
+                                                        slots = slots + result.data
+                                                        message = "Interview slot added."
 
-                                                is AppResult.Failure -> {
-                                                    message = result.error.message
+                                                        interviewDate = ""
+                                                        interviewTime = ""
+                                                        interviewLocation = ""
+                                                    }
+
+                                                    is AppResult.Failure -> {
+                                                        message = result.error.message
+                                                    }
                                                 }
                                             }
                                         }
@@ -511,6 +683,118 @@ fun StudyDetailScreen(
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text("Add interview slot")
+                                }
+
+                                // DATE PICKER DIALOG
+                                if (showInterviewDatePicker) {
+                                    val today = kotlin.time.Clock.System.now()
+                                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                                        .date
+
+                                    val datePickerState = rememberDatePickerState(
+                                        selectableDates = object : SelectableDates {
+                                            override fun isSelectableDate(
+                                                utcTimeMillis: Long
+                                            ): Boolean {
+                                                val date = kotlin.time.Instant
+                                                    .fromEpochMilliseconds(utcTimeMillis)
+                                                    .toLocalDateTime(TimeZone.UTC)
+                                                    .date
+
+                                                return date >= today
+                                            }
+                                        }
+                                    )
+
+                                    DatePickerDialog(
+                                        onDismissRequest = {
+                                            showInterviewDatePicker = false
+                                        },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    val selectedMillis =
+                                                        datePickerState.selectedDateMillis
+
+                                                    if (selectedMillis != null) {
+                                                        val selectedDate = Instant
+                                                            .fromEpochMilliseconds(
+                                                                selectedMillis
+                                                            )
+                                                            .toLocalDateTime(TimeZone.UTC)
+                                                            .date
+
+                                                        if (selectedDate >= today) {
+                                                            interviewDate =
+                                                                selectedDate.toString()
+                                                        }
+                                                    }
+
+                                                    showInterviewDatePicker = false
+                                                }
+                                            ) {
+                                                Text("Confirm")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showInterviewDatePicker = false
+                                                }
+                                            ) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    ) {
+                                        DatePicker(state = datePickerState)
+                                    }
+                                }
+
+                                // TIME PICKER DIALOG
+                                if (showInterviewTimePicker) {
+                                    val currentTime = interviewTime.split(":")
+
+                                    val timePickerState = rememberTimePickerState(
+                                        initialHour = currentTime
+                                            .getOrNull(0)?.toIntOrNull() ?: 9,
+                                        initialMinute = currentTime
+                                            .getOrNull(1)?.take(2)?.toIntOrNull() ?: 0,
+                                        is24Hour = false
+                                    )
+
+                                    AlertDialog(
+                                        onDismissRequest = {
+                                            showInterviewTimePicker = false
+                                        },
+                                        title = {
+                                            Text("Select interview time")
+                                        },
+                                        text = {
+                                            TimePicker(state = timePickerState)
+                                        },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    interviewTime =
+                                                        "${timePickerState.hour.toString().padStart(2, '0')}:" +
+                                                                timePickerState.minute.toString().padStart(2, '0')
+
+                                                    showInterviewTimePicker = false
+                                                }
+                                            ) {
+                                                Text("Confirm")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showInterviewTimePicker = false
+                                                }
+                                            ) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    )
                                 }
                             }
 
@@ -530,10 +814,11 @@ fun StudyDetailScreen(
                                 )
                             }
 
+                            // INTERVIEW SLOT LIST
                             slots.forEach { slot ->
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = ResearchPaleBlue,
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Row(
@@ -549,37 +834,65 @@ fun StudyDetailScreen(
                                                 slot.startsAt.replace('T', ' '),
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = ResearchBlue
                                             )
+
                                             Text(
                                                 slot.location,
                                                 fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = ResearchBlue,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
 
+                                        // RESEARCHER: REMOVE SLOT
                                         if (isOwner) {
-                                            Column(horizontalAlignment = Alignment.End) {
+                                            Column(
+                                                horizontalAlignment = Alignment.End
+                                            ) {
                                                 Text(
-                                                    slot.bookedByName?.let { "Booked: $it" } ?: "Available",
+                                                    slot.bookedByName?.let {
+                                                        "Booked: $it"
+                                                    } ?: "Available",
                                                     fontSize = 10.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = ResearchBlue
                                                 )
-                                                TextButton(onClick = {
-                                                    scope.launch {
-                                                        when (val result = interviews.delete(slot.id)) {
-                                                            is AppResult.Success -> {
-                                                                slots = slots.filterNot { it.id == slot.id }
-                                                                message = "Interview slot removed."
+
+                                                TextButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            when (
+                                                                val result =
+                                                                    interviews.delete(slot.id)
+                                                            ) {
+                                                                is AppResult.Success -> {
+                                                                    slots = slots.filterNot {
+                                                                        it.id == slot.id
+                                                                    }
+
+                                                                    message =
+                                                                        "Interview slot removed."
+                                                                }
+
+                                                                is AppResult.Failure -> {
+                                                                    message =
+                                                                        result.error.message
+                                                                }
                                                             }
-                                                            is AppResult.Failure -> message = result.error.message
                                                         }
                                                     }
-                                                }) { Text("Remove") }
+                                                ) {
+                                                    Text(
+                                                        "Remove",
+                                                        color = ResearchBlue
+                                                    )
+                                                }
                                             }
-                                        } else if (slot.isAvailable) {
+                                        }
+
+                                        // RESPONDENT: BOOK SLOT
+                                        else if (slot.isAvailable) {
                                             TextButton(
                                                 onClick = {
                                                     scope.launch {
@@ -593,9 +906,8 @@ fun StudyDetailScreen(
                                                         ) {
                                                             is AppResult.Success -> {
                                                                 when (
-                                                                    val latest = interviews.slots(
-                                                                        researchId
-                                                                    )
+                                                                    val latest =
+                                                                        interviews.slots(researchId)
                                                                 ) {
                                                                     is AppResult.Success -> {
                                                                         slots = latest.data
@@ -606,8 +918,9 @@ fun StudyDetailScreen(
                                                                             latest.error.message
                                                                     }
                                                                 }
-                                                                message =
-                                                                    "Interview time selected."
+
+                                                                message = null
+                                                                showInterviewSuccess = true
                                                             }
 
                                                             is AppResult.Failure -> {
@@ -618,14 +931,17 @@ fun StudyDetailScreen(
                                                     }
                                                 }
                                             ) {
-                                                Text("Choose")
+                                                Text(
+                                                    "Choose",
+                                                    color = ResearchBlue
+                                                )
                                             }
-                                        } else if (!slot.isAvailable) {
+                                        } else {
                                             Text(
                                                 "Booked",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = ResearchBlue
                                             )
                                         }
                                     }
@@ -635,7 +951,7 @@ fun StudyDetailScreen(
                     }
                 }
 
-                // FEEDBACK
+                // FEEDBACK MESSAGE
                 message?.let {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -652,82 +968,128 @@ fun StudyDetailScreen(
                 }
             }
 
-            // SUBMIT BUTTON
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 5.dp
-            ) {
-                Button(
-                    enabled = !sending &&
-                            !isOwner &&
-                            item.status == StudyStatus.PUBLISHED,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 12.dp)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    onClick = {
-                        scope.launch {
-                            sending = true
-
-                            when (
-                                val result = submit(
-                                    item,
-                                    userId,
-                                    profile,
-                                    answers.toMap()
-                                )
-                            ) {
-                                is AppResult.Success -> {
-                                    message = "Your response was submitted."
-                                }
-
-                                is AppResult.Failure -> {
-                                    message = result.error.message
-                                }
-                            }
-
-                            sending = false
-                        }
-                    }
+            // QUANTITATIVE SUBMIT BUTTON
+            if (item.type == StudyType.QUANTITATIVE) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 5.dp
                 ) {
-                    Text(
-                        text = when {
-                            sending -> "Submitting..."
-                            isOwner -> "You own this study"
-                            item.status != StudyStatus.PUBLISHED -> "Responses unavailable"
-                            else -> "Submit response"
-                        },
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Button(
+                        enabled = !sending &&
+                                !isOwner &&
+                                item.status == StudyStatus.PUBLISHED,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 12.dp)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        onClick = {
+                            scope.launch {
+                                sending = true
+
+                                when (
+                                    val result = submit(
+                                        item,
+                                        userId,
+                                        profile,
+                                        answers.toMap()
+                                    )
+                                ) {
+                                    is AppResult.Success -> {
+                                        message = null
+                                        showResponseSuccess = true
+                                    }
+
+                                    is AppResult.Failure -> {
+                                        message = result.error.message
+                                    }
+                                }
+
+                                sending = false
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = when {
+                                sending -> "Submitting..."
+                                isOwner -> "You own this study"
+                                item.status != StudyStatus.PUBLISHED ->
+                                    "Responses unavailable"
+                                else -> "Submit response"
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
+
+            // RESPONSE SUCCESS POPUP
+            if (showResponseSuccess) {
+                AlertDialog(
+                    onDismissRequest = {
+                        showResponseSuccess = false
+                    },
+                    title = {
+                        Text("Response recorded")
+                    },
+                    text = {
+                        Text(
+                            "Your response has been recorded. " +
+                                    "Thank you for your participation."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showResponseSuccess = false
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ResearchBlue
+                            )
+                        ) {
+                            Text("Okay")
+                        }
+                    },
+                    containerColor = ResearchPaleBlue,
+                    titleContentColor = ResearchBlue,
+                    textContentColor = ResearchBlue
+                )
+            }
+
+            // INTERVIEW BOOKING SUCCESS POPUP
+            if (showInterviewSuccess) {
+                AlertDialog(
+                    onDismissRequest = {
+                        showInterviewSuccess = false
+                    },
+                    title = {
+                        Text("Interview schedule reserved")
+                    },
+                    text = {
+                        Text(
+                            "Your interview schedule has been reserved. " +
+                                    "The researcher may contact you through email " +
+                                    "for further communication."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showInterviewSuccess = false
+                            },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ResearchBlue
+                            )
+                        ) {
+                            Text("Okay")
+                        }
+                    },
+                    containerColor = ResearchPaleBlue,
+                    titleContentColor = ResearchBlue,
+                    textContentColor = ResearchBlue
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun StudyStatusBadge(status: StudyStatus) {
-    val label = status.name.lowercase()
-        .replaceFirstChar { it.uppercase() }
-
-    val containerColor = when (status) {
-        StudyStatus.PUBLISHED -> MaterialTheme.colorScheme.primaryContainer
-        StudyStatus.CLOSED -> MaterialTheme.colorScheme.surfaceVariant
-        StudyStatus.DRAFT -> MaterialTheme.colorScheme.tertiary
-    }
-
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }

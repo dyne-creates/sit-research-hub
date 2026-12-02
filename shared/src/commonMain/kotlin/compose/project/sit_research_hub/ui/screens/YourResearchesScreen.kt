@@ -26,6 +26,7 @@ import compose.project.sit_research_hub.ui.components.BottomNavTab
 fun YourResearchesScreen(
     userId: String,
     onBack: () -> Unit,
+    onNotify: (String) -> Unit,
     onAddResearch: () -> Unit,
     onSettingsClick: () -> Unit,
     onStudyClick: (String) -> Unit,
@@ -35,7 +36,6 @@ fun YourResearchesScreen(
     val studies by repository.observeStudies().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
-    var message by remember { mutableStateOf<String?>(null) }
     var offline by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -96,263 +96,285 @@ fun YourResearchesScreen(
                 )
             }
 
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { scope.launch { val result = repository.refresh(); offline = result is AppResult.Failure; message = when (result) { is AppResult.Success -> "Research refreshed."; is AppResult.Failure -> result.error.message } } },
-                    shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) { Text("Refresh", fontSize = 11.sp) }
-                Button(onClick = onAddResearch, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) { Text("+ Add", fontSize = 11.sp) }
+                    onClick = onAddResearch,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 8.dp
+                    )
+                ) {
+                    Text("+ Add Research", fontSize = 11.sp)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            val result = repository.refresh()
+                            offline = result is AppResult.Failure
+
+                            when (result) {
+                                is AppResult.Success -> onNotify("Research refreshed.")
+                                is AppResult.Failure -> onNotify(
+                                    result.error.message ?: "Unable to refresh research."
+                                )
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 8.dp
+                    )
+                ) {
+                    Text("Refresh", fontSize = 11.sp)
+                }
             }
+
         }
 
-        // OFFLINE MESSAGE
-        if (offline) {
-            Surface(
+            // OFFLINE MESSAGE
+            if (offline) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = "You're viewing saved research offline.",
+                        modifier = Modifier.padding(12.dp),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // STUDY LIST
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                shape = RoundedCornerShape(10.dp)
+                    .weight(1f),
+                contentPadding = PaddingValues(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = 6.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                Text(
-                    text = "You're viewing saved research offline.",
-                    modifier = Modifier.padding(12.dp),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        // FEEDBACK MESSAGE
-        message?.let {
-            Text(
-                text = it,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 5.dp),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 12.sp
-            )
-        }
-
-        // STUDY LIST
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
-                top = 6.dp,
-                bottom = 24.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
-        ) {
-            if (owned.isEmpty()) {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 50.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surface,
-                                RoundedCornerShape(16.dp)
-                            )
-                            .padding(horizontal = 22.dp, vertical = 30.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "▤",
-                            fontSize = 36.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = "No research yet",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Text(
-                            text = "Studies you create will appear here. You can manage them and view their results from this page.",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 18.sp
-                        )
-                    }
-                }
-            } else {
-                items(owned, key = { it.id }) { study ->
-                    ElevatedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onStudyClick(study.id)
-                            },
-                        shape = RoundedCornerShape(15.dp),
-                        colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
-                    ) {
+                if (owned.isEmpty()) {
+                    item {
                         Column(
-                            modifier = Modifier.padding(15.dp),
-                            verticalArrangement = Arrangement.spacedBy(11.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 50.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surface,
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 22.dp, vertical = 30.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            // TITLE AND STATUS
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
+                            Text(
+                                text = "▤",
+                                fontSize = 36.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "No research yet",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = "Studies you create will appear here. You can manage them and view their results from this page.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                } else {
+                    items(owned, key = { it.id }) { study ->
+                        ElevatedCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onStudyClick(study.id)
+                                },
+                            shape = RoundedCornerShape(15.dp),
+                            colors = CardDefaults.elevatedCardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(15.dp),
+                                verticalArrangement = Arrangement.spacedBy(11.dp)
                             ) {
+                                // TITLE AND STATUS
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text(
+                                        text = study.title,
+                                        modifier = Modifier.weight(1f),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    StatusBadge(status = study.status)
+                                }
+
+                                // STUDY TYPE
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        Text(
+                                            text = study.type.label,
+                                            modifier = Modifier.padding(
+                                                horizontal = 10.dp,
+                                                vertical = 5.dp
+                                            ),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+
+                                // DESCRIPTION
                                 Text(
-                                    text = study.title,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
+                                    text = study.description.ifBlank {
+                                        "No description provided."
+                                    },
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    lineHeight = 17.sp,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
 
-                                Spacer(modifier = Modifier.width(8.dp))
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
 
-                                StatusBadge(status = study.status)
-                            }
-
-                            // STUDY TYPE
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                    shape = RoundedCornerShape(20.dp)
+                                // ACTIONS
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = study.type.label,
-                                        modifier = Modifier.padding(
-                                            horizontal = 10.dp,
-                                            vertical = 5.dp
-                                        ),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
+                                    OutlinedButton(
+                                        onClick = {
+                                            onStudyClick(study.id)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(9.dp),
+                                        contentPadding = PaddingValues(
+                                            horizontal = 6.dp,
+                                            vertical = 7.dp
+                                        )
+                                    ) {
+                                        Text("Open", fontSize = 11.sp)
+                                    }
 
-                            // DESCRIPTION
-                            Text(
-                                text = study.description.ifBlank {
-                                    "No description provided."
-                                },
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 17.sp,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant
-                            )
-
-                            // ACTIONS
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        onStudyClick(study.id)
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(9.dp),
-                                    contentPadding = PaddingValues(
-                                        horizontal = 6.dp,
-                                        vertical = 7.dp
-                                    )
-                                ) {
-                                    Text("Open", fontSize = 11.sp)
+                                    Button(
+                                        onClick = {
+                                            onResultsClick(study.id)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(9.dp),
+                                        contentPadding = PaddingValues(
+                                            horizontal = 6.dp,
+                                            vertical = 7.dp
+                                        )
+                                    ) {
+                                        Text("Results", fontSize = 11.sp)
+                                    }
                                 }
 
-                                Button(
-                                    onClick = {
-                                        onResultsClick(study.id)
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(9.dp),
-                                    contentPadding = PaddingValues(
-                                        horizontal = 6.dp,
-                                        vertical = 7.dp
-                                    )
-                                ) {
-                                    Text("Results", fontSize = 11.sp)
-                                }
-                            }
+                                // RESPONSE STATUS ACTION
+                                if (study.status != StudyStatus.DRAFT) {
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val next =
+                                                    if (study.status == StudyStatus.PUBLISHED) {
+                                                        StudyStatus.CLOSED
+                                                    } else {
+                                                        StudyStatus.PUBLISHED
+                                                    }
 
-                            // RESPONSE STATUS ACTION
-                            if (study.status != StudyStatus.DRAFT) {
-                                TextButton(
-                                    onClick = {
-                                        scope.launch {
-                                            val next =
-                                                if (study.status == StudyStatus.PUBLISHED) {
-                                                    StudyStatus.CLOSED
-                                                } else {
-                                                    StudyStatus.PUBLISHED
-                                                }
+                                                when (
+                                                    val result = repository.setStatus(
+                                                        study.id,
+                                                        next
+                                                    )
+                                                ) {
+                                                    is AppResult.Success -> {
+                                                        onNotify("Research ${next.name.lowercase()}.")
+                                                    }
 
-                                            when (
-                                                val result = repository.setStatus(
-                                                    study.id,
-                                                    next
-                                                )
-                                            ) {
-                                                is AppResult.Success -> {
-                                                    message =
-                                                        "Research ${next.name.lowercase()}."
-                                                }
-
-                                                is AppResult.Failure -> {
-                                                    message = result.error.message
+                                                    is AppResult.Failure -> {
+                                                        onNotify(
+                                                            result.error.message ?: "Unable to update research status."
+                                                        )
+                                                    }
                                                 }
                                             }
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentPadding = PaddingValues(vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = if (
-                                            study.status == StudyStatus.PUBLISHED
-                                        ) {
-                                            "Close responses"
-                                        } else {
-                                            "Reopen responses"
                                         },
-                                        fontSize = 11.sp
-                                    )
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentPadding = PaddingValues(vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (
+                                                study.status == StudyStatus.PUBLISHED
+                                            ) {
+                                                "Close responses"
+                                            } else {
+                                                "Reopen responses"
+                                            },
+                                            fontSize = 11.sp
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            BottomBar(
+                selectedTab = BottomNavTab.RESEARCHES,
+                onHomeClick = onBack,
+                onResearchesClick = {},
+                onSettingsClick = onSettingsClick
+            )
         }
-        BottomBar(
-            selectedTab = BottomNavTab.RESEARCHES,
-            onHomeClick = onBack,
-            onResearchesClick = {},
-            onSettingsClick = onSettingsClick
-        )
     }
-}
+
 
 
 

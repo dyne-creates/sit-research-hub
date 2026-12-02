@@ -49,11 +49,13 @@ import compose.project.sit_research_hub.ui.components.BottomBar
 import compose.project.sit_research_hub.ui.components.BottomNavTab
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
 
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    onNotify: (String) -> Unit,
     onResearchClick: (String) -> Unit,
     onProfileClick: () -> Unit,
     onYourResearchesClick: () -> Unit,
@@ -65,6 +67,7 @@ fun HomeScreen(
 
     val visibleStudies = viewModel.visibleStudies.collectAsState().value
     val refreshResult = viewModel.refreshResult.collectAsState().value
+    var refreshButtonPressed by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -298,7 +301,10 @@ fun HomeScreen(
                     }
 
                     OutlinedButton(
-                        onClick = { viewModel.refresh() },
+                        onClick = {
+                            refreshButtonPressed = true
+                            viewModel.refresh()
+                        },
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(
                             horizontal = 10.dp,
@@ -316,22 +322,19 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // OFFLINE MESSAGE
-                if (refreshResult is AppResult.Failure) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.tertiary)
-                            .padding(12.dp)
-                    ) {
-                        Text(
-                            text = "You're viewing saved studies offline. Some information may not be up to date.",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 11.sp
-                        )
-                    }
+// REFRESH FEEDBACK
+                LaunchedEffect(refreshResult) {
+                    if (refreshButtonPressed && refreshResult != null) {
+                        when (refreshResult) {
+                            is AppResult.Success -> onNotify("Research refreshed.")
+                            is AppResult.Failure -> onNotify(
+                                "You're viewing saved studies offline."
+                            )
+                            null -> Unit
+                        }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                        refreshButtonPressed = false
+                    }
                 }
 
                 // STUDY CARDS
@@ -434,6 +437,16 @@ private fun ResearchCard(
     study: Study,
     onReadMore: () -> Unit
 ) {
+    val dateAdded = study.createdAt
+        .take(10)
+        .split("-")
+        .let { parts ->
+            if (parts.size == 3) {
+                "${parts[1]}-${parts[2]}-${parts[0]}"
+            } else {
+                "Date unavailable"
+            }
+        }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -499,6 +512,19 @@ private fun ResearchCard(
             fontSize = 11.sp,
             lineHeight = 17.sp
         )
+
+// DATE ADDED
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Text(
+                text = "Date Added: $dateAdded",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp
+            )
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 

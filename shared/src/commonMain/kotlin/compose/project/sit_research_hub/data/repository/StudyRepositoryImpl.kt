@@ -8,6 +8,8 @@ import compose.project.sit_research_hub.domain.model.*
 import compose.project.sit_research_hub.domain.repository.StudyRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import compose.project.sit_research_hub.data.remote.NewInterviewScheduleDto
+import compose.project.sit_research_hub.data.remote.PublishQualitativeStudyRequest
 
 class StudyRepositoryImpl(private val api: StudyApi, private val dao: StudyDao) : StudyRepository {
     override fun observeStudies(): Flow<List<Study>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
@@ -36,6 +38,33 @@ class StudyRepositoryImpl(private val api: StudyApi, private val dao: StudyDao) 
     override suspend fun saveStudy(study: Study): AppResult<Study> = when (val result = safeApiCall { api.create(study.toNewDto()) }) {
         is AppResult.Failure -> result
         is AppResult.Success -> { dao.upsert(result.data.toEntity()); AppResult.Success(result.data.toDomain()) }
+    }
+
+    override suspend fun publishQualitativeStudy(
+        study: Study,
+        slots: List<NewInterviewSchedule>
+    ): AppResult<Study> = when (
+        val result = safeApiCall {
+            api.publishQualitativeStudy(
+                PublishQualitativeStudyRequest(
+                    study = study.toNewDto(),
+                    slots = slots.map {
+                        NewInterviewScheduleDto(
+                            startsAt = it.startsAt,
+                            location = it.location,
+                            notes = it.notes
+                        )
+                    }
+                )
+            )
+        }
+    ) {
+        is AppResult.Failure -> result
+
+        is AppResult.Success -> {
+            dao.upsert(result.data.toEntity())
+            AppResult.Success(result.data.toDomain())
+        }
     }
 
     override suspend fun setStatus(id: String, status: StudyStatus): AppResult<Unit> = when (val result = safeApiCall { api.setStatus(id, status.name) }) {

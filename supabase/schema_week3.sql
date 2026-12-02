@@ -125,3 +125,127 @@ begin
 end; $$;
 revoke all on function public.book_interview_slot(uuid) from public, anon;
 grant execute on function public.book_interview_slot(uuid) to authenticated;
+
+-- Publish a qualitative study and all its interview schedules atomically.
+create or replace function public.publish_qualitative_study(
+    p_study jsonb,
+    p_slots jsonb
+)
+returns public.studies
+language plpgsql
+set search_path = public
+as $$
+declare
+new_study public.studies%rowtype;
+begin
+    -- Verify the signed-in user owns this submission.
+    if auth.uid() is null
+       or (p_study->>'owner_id')::uuid <> auth.uid() then
+        raise exception 'NOT_AUTHORIZED';
+end if;
+
+    if p_study->>'study_type' <> 'QUALITATIVE'
+       or p_study->>'status' <> 'PUBLISHED' then
+        raise exception 'INVALID_STUDY';
+end if;
+
+    if jsonb_typeof(p_slots) <> 'array'
+       or jsonb_array_length(p_slots) = 0 then
+        raise exception 'INTERVIEW_SCHEDULE_REQUIRED';
+end if;
+
+    -- Validate every schedule.
+    if exists (
+        select 1
+        from jsonb_to_recordset(p_slots) as slot(
+            starts_at timestamp,
+            location text
+        )
+        where slot.starts_at is null
+           or slot.location is null
+           or btrim(slot.location) = ''
+    ) then
+        raise exception 'INVALID_INTERVIEW_SCHEDULE';
+end if;
+
+    -- Reject duplicate date, time, and location combinations.
+    if exists (
+        select 1
+        from jsonb_to_recordset(p_slots) as slot(
+            starts_at timestamp,
+            location text
+        )
+        group by slot.starts_at, lower(btrim(slot.location))
+        having count(*) > 1
+    ) then
+        raise exception 'DUPLICATE_INTERVIEW_SCHEDULE';
+end if;
+
+    -- Create the research.
+insert into public.studies (
+    owner_id,
+    owner_name,
+    title,
+    description,
+    study_type,
+    requirements,
+    eligible_programs,
+    eligible_year_levels,
+    is_anonymous,
+    one_response_per_respondent,
+    status,
+    questions
+)
+values (
+           (p_study->>'owner_id')::uuid,
+           p_study->>'owner_name',
+           p_study->>'title',
+           p_study->>'description',
+           p_study->>'study_type',
+           coalesce(p_study->>'requirements', ''),
+           array(
+               select jsonb_array_elements_text(
+                coalesce(p_study->'eligible_programs', '[]'::jsonb)
+            )
+        ),
+           array(
+               select value::integer
+            from jsonb_array_elements_text(
+                coalesce(p_study->'eligible_year_levels', '[]'::jsonb)
+            ) as value
+        ),
+           coalesce((p_study->>'is_anonymous')::boolean, false),
+           coalesce((p_study->>'one_response_per_respondent')::boolean, true),
+           'PUBLISHED',
+           coalesce(p_study->'questions', '[]'::jsonb)
+       )
+    returning * into new_study;
+
+-- Create every interview schedule for the new study.
+insert into public.interview_slots (
+    study_id,
+    starts_at,
+    location,
+    notes
+)
+select
+    new_study.id,
+    slot.starts_at,
+    btrim(slot.location),
+    coalesce(slot.notes, '')
+from jsonb_to_recordset(p_slots) as slot(
+                                         starts_at timestamp,
+                                         location text,
+                                         notes text
+    );
+
+return new_study;
+end;
+$$;
+
+revoke all on function public.publish_qualitative_study(jsonb, jsonb)
+    from public, anon;
+
+grant execute on function public.publish_qualitative_study(jsonb, jsonb)
+to authenticated;
+                                                          NOTIFY pgrst, 'reload schema';
