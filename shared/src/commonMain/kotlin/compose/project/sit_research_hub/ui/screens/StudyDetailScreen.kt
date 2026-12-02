@@ -28,7 +28,11 @@ import compose.project.sit_research_hub.ui.theme.ResearchBlue
 import compose.project.sit_research_hub.ui.theme.ResearchPaleBlue
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyDetailScreen(
     researchId: String,
@@ -48,6 +52,7 @@ fun StudyDetailScreen(
     var loadError by remember(researchId) { mutableStateOf<String?>(null) }
     var message by remember(researchId) { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+
     var slots by remember(researchId) {
         mutableStateOf<List<InterviewSlot>>(emptyList())
     }
@@ -55,6 +60,7 @@ fun StudyDetailScreen(
     var showResponseSuccess by remember(researchId) {
         mutableStateOf(false)
     }
+
     var showInterviewSuccess by remember(researchId) {
         mutableStateOf(false)
     }
@@ -62,6 +68,9 @@ fun StudyDetailScreen(
     var interviewDate by remember { mutableStateOf("") }
     var interviewTime by remember { mutableStateOf("") }
     var interviewLocation by remember { mutableStateOf("") }
+
+    var showInterviewDatePicker by remember { mutableStateOf(false) }
+    var showInterviewTimePicker by remember { mutableStateOf(false) }
 
     val answers = remember(researchId) {
         mutableStateMapOf<String, List<String>>()
@@ -75,6 +84,7 @@ fun StudyDetailScreen(
                 if (result.data.type == StudyType.QUALITATIVE) {
                     when (val slotResult = interviews.slots(researchId)) {
                         is AppResult.Success -> slots = slotResult.data
+
                         is AppResult.Failure -> {
                             message = slotResult.error.message
                         }
@@ -553,31 +563,77 @@ fun StudyDetailScreen(
                                     fontSize = 13.sp
                                 )
 
+                                // INTERVIEW DATE PICKER FIELD
                                 OutlinedTextField(
-                                    value = interviewDate,
-                                    onValueChange = { interviewDate = it },
+                                    value = interviewDate
+                                        .takeIf { it.isNotBlank() }
+                                        ?.let { date ->
+                                            val parsed =
+                                                kotlinx.datetime.LocalDate.parse(date)
+
+                                            "${(parsed.month.ordinal + 1).toString().padStart(2, '0')}-" +
+                                                    "${parsed.day.toString().padStart(2, '0')}-" +
+                                                    parsed.year
+                                        } ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = {
-                                        Text("Date (YYYY-MM-DD)")
+                                    label = { Text("Interview date") },
+                                    placeholder = { Text("MM-DD-YYYY") },
+                                    trailingIcon = {
+                                        TextButton(
+                                            onClick = {
+                                                showInterviewDatePicker = true
+                                            }
+                                        ) {
+                                            Text("Choose")
+                                        }
                                     },
                                     singleLine = true,
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // INTERVIEW TIME PICKER FIELD
                                 OutlinedTextField(
-                                    value = interviewTime,
-                                    onValueChange = { interviewTime = it },
+                                    value = interviewTime
+                                        .takeIf { it.isNotBlank() }
+                                        ?.let { time ->
+                                            val parts = time.split(":")
+                                            val hour = parts[0].toInt()
+                                            val minute = parts[1]
+                                            val period = if (hour >= 12) "PM" else "AM"
+
+                                            val hour12 = when (hour % 12) {
+                                                0 -> 12
+                                                else -> hour % 12
+                                            }
+
+                                            "${hour12.toString().padStart(2, '0')}:$minute $period"
+                                        } ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = {
-                                        Text("Time (HH:MM)")
+                                    label = { Text("Interview time") },
+                                    placeholder = { Text("hh:mm AM/PM") },
+                                    trailingIcon = {
+                                        TextButton(
+                                            onClick = {
+                                                showInterviewTimePicker = true
+                                            }
+                                        ) {
+                                            Text("Choose")
+                                        }
                                     },
                                     singleLine = true,
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // LOCATION
                                 OutlinedTextField(
                                     value = interviewLocation,
-                                    onValueChange = { interviewLocation = it },
+                                    onValueChange = {
+                                        interviewLocation = it
+                                    },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = {
                                         Text("Location or meeting link")
@@ -586,28 +642,39 @@ fun StudyDetailScreen(
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // ADD INTERVIEW SLOT BUTTON
                                 Button(
                                     onClick = {
-                                        scope.launch {
-                                            when (
-                                                val result = createSlot(
-                                                    item,
-                                                    interviewDate,
-                                                    interviewTime,
-                                                    interviewLocation,
-                                                    ""
-                                                )
-                                            ) {
-                                                is AppResult.Success -> {
-                                                    slots = slots + result.data
-                                                    message = "Interview slot added."
-                                                    interviewDate = ""
-                                                    interviewTime = ""
-                                                    interviewLocation = ""
-                                                }
+                                        if (
+                                            interviewDate.isBlank() ||
+                                            interviewTime.isBlank() ||
+                                            interviewLocation.isBlank()
+                                        ) {
+                                            message =
+                                                "Please choose a date and time and enter a location."
+                                        } else {
+                                            scope.launch {
+                                                when (
+                                                    val result = createSlot(
+                                                        item,
+                                                        interviewDate,
+                                                        interviewTime,
+                                                        interviewLocation,
+                                                        ""
+                                                    )
+                                                ) {
+                                                    is AppResult.Success -> {
+                                                        slots = slots + result.data
+                                                        message = "Interview slot added."
 
-                                                is AppResult.Failure -> {
-                                                    message = result.error.message
+                                                        interviewDate = ""
+                                                        interviewTime = ""
+                                                        interviewLocation = ""
+                                                    }
+
+                                                    is AppResult.Failure -> {
+                                                        message = result.error.message
+                                                    }
                                                 }
                                             }
                                         }
@@ -616,6 +683,118 @@ fun StudyDetailScreen(
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text("Add interview slot")
+                                }
+
+                                // DATE PICKER DIALOG
+                                if (showInterviewDatePicker) {
+                                    val today = kotlin.time.Clock.System.now()
+                                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                                        .date
+
+                                    val datePickerState = rememberDatePickerState(
+                                        selectableDates = object : SelectableDates {
+                                            override fun isSelectableDate(
+                                                utcTimeMillis: Long
+                                            ): Boolean {
+                                                val date = kotlin.time.Instant
+                                                    .fromEpochMilliseconds(utcTimeMillis)
+                                                    .toLocalDateTime(TimeZone.UTC)
+                                                    .date
+
+                                                return date >= today
+                                            }
+                                        }
+                                    )
+
+                                    DatePickerDialog(
+                                        onDismissRequest = {
+                                            showInterviewDatePicker = false
+                                        },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    val selectedMillis =
+                                                        datePickerState.selectedDateMillis
+
+                                                    if (selectedMillis != null) {
+                                                        val selectedDate = Instant
+                                                            .fromEpochMilliseconds(
+                                                                selectedMillis
+                                                            )
+                                                            .toLocalDateTime(TimeZone.UTC)
+                                                            .date
+
+                                                        if (selectedDate >= today) {
+                                                            interviewDate =
+                                                                selectedDate.toString()
+                                                        }
+                                                    }
+
+                                                    showInterviewDatePicker = false
+                                                }
+                                            ) {
+                                                Text("Confirm")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showInterviewDatePicker = false
+                                                }
+                                            ) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    ) {
+                                        DatePicker(state = datePickerState)
+                                    }
+                                }
+
+                                // TIME PICKER DIALOG
+                                if (showInterviewTimePicker) {
+                                    val currentTime = interviewTime.split(":")
+
+                                    val timePickerState = rememberTimePickerState(
+                                        initialHour = currentTime
+                                            .getOrNull(0)?.toIntOrNull() ?: 9,
+                                        initialMinute = currentTime
+                                            .getOrNull(1)?.take(2)?.toIntOrNull() ?: 0,
+                                        is24Hour = false
+                                    )
+
+                                    AlertDialog(
+                                        onDismissRequest = {
+                                            showInterviewTimePicker = false
+                                        },
+                                        title = {
+                                            Text("Select interview time")
+                                        },
+                                        text = {
+                                            TimePicker(state = timePickerState)
+                                        },
+                                        confirmButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    interviewTime =
+                                                        "${timePickerState.hour.toString().padStart(2, '0')}:" +
+                                                                timePickerState.minute.toString().padStart(2, '0')
+
+                                                    showInterviewTimePicker = false
+                                                }
+                                            ) {
+                                                Text("Confirm")
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(
+                                                onClick = {
+                                                    showInterviewTimePicker = false
+                                                }
+                                            ) {
+                                                Text("Cancel")
+                                            }
+                                        }
+                                    )
                                 }
                             }
 
@@ -684,18 +863,21 @@ fun StudyDetailScreen(
                                                     onClick = {
                                                         scope.launch {
                                                             when (
-                                                                val result = interviews.delete(slot.id)
+                                                                val result =
+                                                                    interviews.delete(slot.id)
                                                             ) {
                                                                 is AppResult.Success -> {
                                                                     slots = slots.filterNot {
                                                                         it.id == slot.id
                                                                     }
+
                                                                     message =
                                                                         "Interview slot removed."
                                                                 }
 
                                                                 is AppResult.Failure -> {
-                                                                    message = result.error.message
+                                                                    message =
+                                                                        result.error.message
                                                                 }
                                                             }
                                                         }
@@ -724,9 +906,8 @@ fun StudyDetailScreen(
                                                         ) {
                                                             is AppResult.Success -> {
                                                                 when (
-                                                                    val latest = interviews.slots(
-                                                                        researchId
-                                                                    )
+                                                                    val latest =
+                                                                        interviews.slots(researchId)
                                                                 ) {
                                                                     is AppResult.Success -> {
                                                                         slots = latest.data
@@ -743,7 +924,8 @@ fun StudyDetailScreen(
                                                             }
 
                                                             is AppResult.Failure -> {
-                                                                message = result.error.message
+                                                                message =
+                                                                    result.error.message
                                                             }
                                                         }
                                                     }
