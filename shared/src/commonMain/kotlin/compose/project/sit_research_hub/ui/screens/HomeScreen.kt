@@ -505,9 +505,7 @@ private fun ResearchCard(
         Spacer(modifier = Modifier.height(5.dp))
 
         Text(
-            text = study.eligibility.description.ifBlank {
-                "Open to eligible students"
-            },
+            text = formatEligibility(study),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             lineHeight = 17.sp
@@ -543,3 +541,46 @@ private fun ResearchCard(
     }
 }
 
+private fun formatEligibility(study: Study): String {
+    val eligibility = study.eligibility
+    val programs = eligibility.programs
+    val years = eligibility.yearLevels.distinct().sorted()
+
+    val programOrder = listOf("BSIT", "BSCS", "BSCPE", "ACT-MM")
+
+    val sortedPrograms = programs.sortedBy {
+        val index = programOrder.indexOf(it)
+        if (index == -1) Int.MAX_VALUE else index
+    }
+
+    val programText = if (programs.isEmpty()) {
+        "all programs"
+    } else {
+        sortedPrograms.joinToString("/")
+    }
+
+    val allYears = if (programs == listOf("ACT-MM")) {
+        setOf(1, 2)
+    } else {
+        setOf(1, 2, 3, 4)
+    }
+
+    val yearText = if (
+        years.isEmpty() || years.toSet() == allYears
+    ) {
+        "all year levels"
+    } else {
+        val yearLabels = years.map { year ->
+            when (year) {
+                1 -> "1st"
+                2 -> "2nd"
+                3 -> "3rd"
+                else -> "${year}th"
+            }
+        }
+
+        "${yearLabels.joinToString(" and ")} year students"
+    }
+
+    return "Open to $yearText in $programText"
+}

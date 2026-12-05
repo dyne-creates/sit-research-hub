@@ -47,7 +47,10 @@ private fun formatSubmittedDate(dateString: String): String {
 }
 
 @Composable
-fun MyResponsesScreen(onBack: () -> Unit) {
+fun MyResponsesScreen(
+    onBack: () -> Unit,
+    onNotify: (String) -> Unit
+) {
     val repository = koinInject<SubmissionRepository>()
     val participations by repository.observeParticipations().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
@@ -126,7 +129,22 @@ fun MyResponsesScreen(onBack: () -> Unit) {
                 onClick = {
                     scope.launch {
                         refreshing = true
-                        offline = repository.refreshParticipations() is AppResult.Failure
+
+                        val result = repository.refreshParticipations()
+                        offline = result is AppResult.Failure
+
+                        when (result) {
+                            is AppResult.Success -> {
+                                onNotify("Responses refreshed.")
+                            }
+
+                            is AppResult.Failure -> {
+                                onNotify(
+                                    result.error.message ?: "Unable to refresh responses."
+                                )
+                            }
+                        }
+
                         refreshing = false
                     }
                 },
@@ -135,7 +153,7 @@ fun MyResponsesScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = if (refreshing) "Refreshing..." else "↻ Refresh",
+                    text = if (refreshing) "Refreshing..." else " Refresh",
                     fontSize = 11.sp
                 )
             }

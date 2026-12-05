@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import compose.project.sit_research_hub.domain.usecase.CheckEligibilityUseCase
+import compose.project.sit_research_hub.domain.repository.SubmissionRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +40,8 @@ fun StudyDetailScreen(
     researchId: String,
     userId: String,
     profile: StudentProfile,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onNotify: (String) -> Unit
 ) {
     val studies = koinInject<StudyRepository>()
     val submit = koinInject<SubmitResponseUseCase>()
@@ -50,7 +53,6 @@ fun StudyDetailScreen(
 
     var study by remember(researchId) { mutableStateOf<Study?>(null) }
     var loadError by remember(researchId) { mutableStateOf<String?>(null) }
-    var message by remember(researchId) { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
 
     var slots by remember(researchId) {
@@ -71,22 +73,35 @@ fun StudyDetailScreen(
 
     var showInterviewDatePicker by remember { mutableStateOf(false) }
     var showInterviewTimePicker by remember { mutableStateOf(false) }
+    val checkEligibility = koinInject<CheckEligibilityUseCase>()
+    val submissions = koinInject<SubmissionRepository>()
 
     val answers = remember(researchId) {
         mutableStateMapOf<String, List<String>>()
+    }
+    var accessStatus by remember(researchId) {
+        mutableStateOf<StudyAccess?>(null)
     }
 
     LaunchedEffect(researchId) {
         when (val result = studies.getStudy(researchId)) {
             is AppResult.Success -> {
                 study = result.data
+                val hasParticipated = submissions.hasParticipated(researchId)
+
+                accessStatus = checkEligibility.access(
+                    result.data,
+                    userId,
+                    profile,
+                    hasParticipated
+                )
 
                 if (result.data.type == StudyType.QUALITATIVE) {
                     when (val slotResult = interviews.slots(researchId)) {
                         is AppResult.Success -> slots = slotResult.data
 
                         is AppResult.Failure -> {
-                            message = slotResult.error.message
+                            onNotify(slotResult.error.message ?: "Unable to load interview slots.")
                         }
                     }
                 }
@@ -180,6 +195,52 @@ fun StudyDetailScreen(
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+
+                // RESPONDENT ACCESS NOTICE
+                when (val access = accessStatus) {
+                    StudyAccess.AlreadyAnswered -> {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = ResearchPaleBlue,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "You have already answered this study.",
+                                modifier = Modifier.padding(16.dp),
+                                color = ResearchBlue,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+
+                    is StudyAccess.NotEligible -> {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = ResearchPaleBlue,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "You are not eligible to respond to this study.",
+                                    color = ResearchBlue,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Text(
+                                    text = access.reason,
+                                    color = ResearchBlue,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+
+                    else -> Unit
+                }
 
                 // STUDY INFORMATION
                 Column(
@@ -650,22 +711,44 @@ fun StudyDetailScreen(
                                             interviewTime.isBlank() ||
                                             interviewLocation.isBlank()
                                         ) {
-                                            message =
-                                                "Please choose a date and time and enter a location."
+                                            onNotify("Please choose a date and time and enter a location.")
                                         } else {
                                             scope.launch {
+
+                                                val parsedDate =
+                                                    kotlinx.datetime.LocalDate.parse(interviewDate)
+
+                                                val formattedDate =
+                                                    "${(parsedDate.month.ordinal + 1).toString().padStart(2, '0')}-" +
+                                                            "${parsedDate.day.toString().padStart(2, '0')}-" +
+                                                            parsedDate.year
+
+                                                val timeParts = interviewTime.split(":")
+                                                val hour24 = timeParts[0].toInt()
+                                                val minute = timeParts[1]
+
+                                                val period = if (hour24 >= 12) "PM" else "AM"
+
+                                                val hour12 = when (hour24 % 12) {
+                                                    0 -> 12
+                                                    else -> hour24 % 12
+                                                }
+
+                                                val formattedTime =
+                                                    "${hour12.toString().padStart(2, '0')}:$minute $period"
+
                                                 when (
                                                     val result = createSlot(
                                                         item,
-                                                        interviewDate,
-                                                        interviewTime,
+                                                        formattedDate,
+                                                        formattedTime,
                                                         interviewLocation,
                                                         ""
                                                     )
                                                 ) {
                                                     is AppResult.Success -> {
                                                         slots = slots + result.data
-                                                        message = "Interview slot added."
+                                                        onNotify("Interview slot added.")
 
                                                         interviewDate = ""
                                                         interviewTime = ""
@@ -673,7 +756,9 @@ fun StudyDetailScreen(
                                                     }
 
                                                     is AppResult.Failure -> {
-                                                        message = result.error.message
+                                                        onNotify(
+                                                            result.error.message ?: "Something went wrong."
+                                                        )
                                                     }
                                                 }
                                             }
@@ -871,13 +956,11 @@ fun StudyDetailScreen(
                                                                         it.id == slot.id
                                                                     }
 
-                                                                    message =
-                                                                        "Interview slot removed."
+                                                                    onNotify("Interview slot removed.")
                                                                 }
 
                                                                 is AppResult.Failure -> {
-                                                                    message =
-                                                                        result.error.message
+                                                                    onNotify(result.error.message ?: "Something went wrong.")
                                                                 }
                                                             }
                                                         }
@@ -914,18 +997,15 @@ fun StudyDetailScreen(
                                                                     }
 
                                                                     is AppResult.Failure -> {
-                                                                        message =
-                                                                            latest.error.message
+                                                                        onNotify(latest.error.message ?: "Unable to refresh interview slots.")
                                                                     }
                                                                 }
 
-                                                                message = null
                                                                 showInterviewSuccess = true
                                                             }
 
                                                             is AppResult.Failure -> {
-                                                                message =
-                                                                    result.error.message
+                                                                onNotify(result.error.message ?: "Something went wrong.")
                                                             }
                                                         }
                                                     }
@@ -950,23 +1030,6 @@ fun StudyDetailScreen(
                         }
                     }
                 }
-
-                // FEEDBACK MESSAGE
-                message?.let {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = it,
-                            modifier = Modifier.padding(12.dp),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
-            }
 
             // QUANTITATIVE SUBMIT BUTTON
             if (item.type == StudyType.QUANTITATIVE) {
@@ -997,12 +1060,18 @@ fun StudyDetailScreen(
                                     )
                                 ) {
                                     is AppResult.Success -> {
-                                        message = null
                                         showResponseSuccess = true
                                     }
 
                                     is AppResult.Failure -> {
-                                        message = result.error.message
+                                        when (result.error) {
+                                            is NotEligibleException,
+                                            is DuplicateSubmissionException -> Unit
+
+                                            else -> onNotify(
+                                                result.error.message ?: "Unable to submit your response."
+                                            )
+                                        }
                                     }
                                 }
 
@@ -1093,3 +1162,4 @@ fun StudyDetailScreen(
         }
     }
 }
+    }

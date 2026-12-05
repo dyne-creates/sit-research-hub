@@ -26,8 +26,8 @@ private val LightColors = lightColorScheme(
     secondaryContainer = Color(0xFFE5EDF8),
     onSecondaryContainer = ResearchBlue,
 
-    tertiary = ResearchLightBlue,
-    onTertiary = Color.White,
+    tertiary = ResearchPaleBlue,
+    onTertiary = ResearchBlue,
     tertiaryContainer = ResearchPaleBlue,
     onTertiaryContainer = ResearchBlue,
 
@@ -64,8 +64,8 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFA9C5EE),
-    onPrimary = Color(0xFF101B2B),
+    primary = Color(0xFF9BB8DF),
+    onPrimary = Color(0xFF102039),
     primaryContainer = Color(0xFF304766),
     onPrimaryContainer = Color(0xFFE8EEF7),
 
@@ -74,8 +74,8 @@ private val DarkColors = darkColorScheme(
     secondaryContainer = Color(0xFF3A5273),
     onSecondaryContainer = Color(0xFFE8EEF7),
 
-    tertiary = Color(0xFF9BB8DF),
-    onTertiary = Color(0xFF102039),
+    tertiary = Color(0xFF304766),
+    onTertiary = Color(0xFFE8EEF7),
     tertiaryContainer = Color(0xFF304766),
     onTertiaryContainer = Color(0xFFE8EEF7),
 

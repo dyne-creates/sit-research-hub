@@ -30,6 +30,10 @@ import compose.project.sit_research_hub.presentation.home.HomeViewModel
 import compose.project.sit_research_hub.domain.model.User
 import compose.project.sit_research_hub.domain.model.StudentProfile
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun AppNavHost(
@@ -49,7 +53,16 @@ fun AppNavHost(
 
     Scaffold(
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 48.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                SnackbarHost(
+                    hostState = snackbarHostState
+                )
+            }
         }
     ) { innerPadding ->
 
@@ -144,6 +157,11 @@ fun AppNavHost(
                 MyResponsesScreen(
                     onBack = {
                         navController.popBackStack()
+                    },
+                    onNotify = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
                     }
                 )
             }
@@ -188,6 +206,11 @@ fun AppNavHost(
                     profile = profile,
                     onBackClick = {
                         navController.popBackStack()
+                    },
+                    onNotify = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
                     }
                 )
             }
