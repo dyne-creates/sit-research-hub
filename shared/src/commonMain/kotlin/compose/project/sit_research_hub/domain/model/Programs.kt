@@ -9,7 +9,7 @@ object Programs {
     )
     val yearLevels: List<Int> = listOf(1, 2, 3, 4)
 
-    const val DEPARTMENT: String = "SIT"
+    val DEPARTMENT: String = "SIT"
 
     fun fullName(program: String): String = when (program.trim().uppercase()) {
         "BSIT" -> "BS Information Technology"

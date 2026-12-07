@@ -24,7 +24,7 @@ import compose.project.sit_research_hub.domain.repository.StudyRepository
 import compose.project.sit_research_hub.domain.usecase.ValidateStudyUseCase
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.LocalDate
@@ -351,8 +351,8 @@ fun AddResearchScreen(
                                     .takeIf { it.isNotBlank() }
                                     ?.let { date ->
                                         val parsed = LocalDate.parse(date)
-                                        "${parsed.monthNumber.toString().padStart(2, '0')}-" +
-                                                "${parsed.dayOfMonth.toString().padStart(2, '0')}-" +
+                                        "${(parsed.month.ordinal + 1).toString().padStart(2, '0')}-" +
+                                                "${parsed.day.toString().padStart(2, '0')}-" +
                                                 parsed.year
                                     } ?: "",
                                 onValueChange = {},

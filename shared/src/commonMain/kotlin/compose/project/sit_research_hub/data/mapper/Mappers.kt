@@ -12,8 +12,6 @@ import compose.project.sit_research_hub.domain.model.*
 import compose.project.sit_research_hub.data.remote.appJson
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 fun AuthSessionDto.toStoredSession() = StoredSession(
     accessToken = accessToken,

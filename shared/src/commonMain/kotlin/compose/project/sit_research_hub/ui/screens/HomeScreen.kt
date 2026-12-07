@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -343,13 +342,13 @@ fun HomeScreen(
                 // OFFLINE MESSAGE
 // REFRESH FEEDBACK
                 LaunchedEffect(refreshResult) {
-                    if (refreshButtonPressed && refreshResult != null) {
-                        when (refreshResult) {
+                    val result = refreshResult
+                    if (refreshButtonPressed && result != null) {
+                        when (result) {
                             is AppResult.Success -> onNotify("Research refreshed.")
                             is AppResult.Failure -> onNotify(
                                 "You're viewing saved studies offline."
                             )
-                            null -> Unit
                         }
 
                         refreshButtonPressed = false

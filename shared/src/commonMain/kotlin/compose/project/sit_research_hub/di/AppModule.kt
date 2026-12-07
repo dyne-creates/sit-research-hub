@@ -1,6 +1,5 @@
 package compose.project.sit_research_hub.di
 
-import compose.project.sit_research_hub.data.local.PreferencesStore
 import compose.project.sit_research_hub.data.remote.AuthApi
 import compose.project.sit_research_hub.data.remote.SessionManager
 import compose.project.sit_research_hub.data.remote.RestClient

@@ -21,10 +21,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,7 +34,7 @@ import compose.project.sit_research_hub.domain.repository.TextSharer
 import compose.project.sit_research_hub.domain.usecase.ComputeResultsUseCase
 import compose.project.sit_research_hub.domain.usecase.oneDecimal
 import compose.project.sit_research_hub.domain.usecase.summaryText
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -380,7 +378,7 @@ fun ResearchSummaryScreen(
                                                         .height(7.dp),
                                                     color = MaterialTheme.colorScheme.primary,
                                                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                                                    strokeCap = StrokeCap.Round
                                                 )
                                             }
                                         }
@@ -489,7 +487,6 @@ private fun InterviewBookingCard(
     slot: InterviewSlot,
     onNotify: (String) -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
 
@@ -825,7 +822,7 @@ internal fun formatInterviewSchedule(raw: String): String {
     }
     val period = if (dateTime.hour < 12) "AM" else "PM"
     val minute = dateTime.minute.toString().padStart(2, '0')
-    return "$monthName ${dateTime.dayOfMonth}, ${dateTime.year} · $hour12:$minute $period"
+    return "$monthName ${dateTime.day}, ${dateTime.year} · $hour12:$minute $period"
 }
 
 internal fun formatBookedOnDate(raw: String?): String {
@@ -833,7 +830,7 @@ internal fun formatBookedOnDate(raw: String?): String {
     if (trimmed.isBlank()) return "Booking date unavailable"
     val date = parseDateOrNull(trimmed) ?: return "Booked on $trimmed"
     val monthName = shortMonthNames[date.month.ordinal]
-    return "Booked on $monthName ${date.dayOfMonth}, ${date.year}"
+    return "Booked on $monthName ${date.day}, ${date.year}"
 }
 
 private fun normalizeIsoTimestamp(raw: String): String {

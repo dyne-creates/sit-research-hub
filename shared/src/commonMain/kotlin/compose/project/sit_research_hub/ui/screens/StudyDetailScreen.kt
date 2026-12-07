@@ -233,7 +233,7 @@ fun StudyDetailScreen(
                             )
 
                             Text(
-                                text = "You are not eligible to view or respond to \"${item.title}\". ${notEligibleReason.orEmpty()}",
+                                text = "You are not eligible to view or respond to \"${item.title}\". $notEligibleReason",
                                 fontSize = 14.sp,
                                 lineHeight = 20.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -864,7 +864,7 @@ fun StudyDetailScreen(
                                             override fun isSelectableDate(
                                                 utcTimeMillis: Long
                                             ): Boolean {
-                                                val date = kotlin.time.Instant
+                                                val date = Instant
                                                     .fromEpochMilliseconds(utcTimeMillis)
                                                     .toLocalDateTime(TimeZone.UTC)
                                                     .date

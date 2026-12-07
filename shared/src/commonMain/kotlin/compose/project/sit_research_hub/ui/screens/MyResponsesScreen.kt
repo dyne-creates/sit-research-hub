@@ -18,7 +18,7 @@ import compose.project.sit_research_hub.domain.model.AppResult
 import compose.project.sit_research_hub.domain.repository.SubmissionRepository
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -37,11 +37,11 @@ private fun formatSubmittedDate(dateString: String): String {
         val formattedHour = if (hour == 0) 12 else hour
         val period = if (dateTime.hour < 12) "AM" else "PM"
 
-        "${months[dateTime.monthNumber - 1]} ${dateTime.dayOfMonth}, " +
+        "${months[dateTime.month.ordinal]} ${dateTime.day}, " +
                 "${dateTime.year} • " +
                 "${formattedHour}:${dateTime.minute.toString().padStart(2, '0')} $period"
 
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         dateString
     }
 }
