@@ -14,55 +14,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import compose.project.sit_research_hub.domain.model.AppResult
 import compose.project.sit_research_hub.domain.model.InterviewSlot
-import compose.project.sit_research_hub.domain.model.Study
-import compose.project.sit_research_hub.domain.repository.InterviewRepository
-import compose.project.sit_research_hub.domain.repository.StudyRepository
-import org.koin.compose.koinInject
+import compose.project.sit_research_hub.presentation.account.InterviewSchedulesViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun InterviewSchedulesScreen(userId: String, onBack: () -> Unit) {
-    val repository = koinInject<InterviewRepository>()
-    val studyRepository = koinInject<StudyRepository>()
-
-    var slots by remember { mutableStateOf<List<InterviewSlot>>(emptyList()) }
-    var studiesById by remember { mutableStateOf<Map<String, Study>>(emptyMap()) }
-    var loadedStudyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var message by remember { mutableStateOf("Loading schedules…") }
-
-    LaunchedEffect(userId) {
-        when (val result = repository.bookedSlots(userId)) {
-            is AppResult.Success -> {
-                slots = result.data
-
-                if (slots.isEmpty()) {
-                    message = "No interview schedules yet."
-                } else {
-                    message = formatCount(slots.size, "booked interview", "booked interviews")
-
-                    val loaded = mutableMapOf<String, Study>()
-                    val attempted = mutableSetOf<String>()
-
-                    slots.map { it.studyId }.distinct().forEach { studyId ->
-                        attempted += studyId
-                        when (val studyResult = studyRepository.getStudy(studyId)) {
-                            is AppResult.Success -> loaded[studyId] = studyResult.data
-                            is AppResult.Failure -> Unit
-                        }
-                    }
-
-                    studiesById = loaded
-                    loadedStudyIds = attempted
-                }
-            }
-
-            is AppResult.Failure -> {
-                message = result.error.message
-                    ?: "Could not load interview schedules."
-            }
-        }
-    }
+    val viewModel = koinViewModel<InterviewSchedulesViewModel>()
+    val uiState by viewModel.uiState.collectAsState()
+    val slots = uiState.slots
+    val studiesById = uiState.studiesById
+    val loadedStudyIds = uiState.loadedStudyIds
+    val message = uiState.message
+    LaunchedEffect(userId) { viewModel.load(userId) }
 
     Column(
         Modifier

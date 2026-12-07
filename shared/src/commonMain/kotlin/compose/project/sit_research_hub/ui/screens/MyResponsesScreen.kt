@@ -15,51 +15,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.AppResult
-import compose.project.sit_research_hub.domain.repository.SubmissionRepository
+import compose.project.sit_research_hub.presentation.account.MyResponsesViewModel
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import org.koin.compose.viewmodel.koinViewModel
 
-private fun formatSubmittedDate(dateString: String): String {
-    return try {
-        val instant = Instant.parse(dateString)
-        val dateTime = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-
-        val months = listOf(
-            "January", "February", "March", "April",
-            "May", "June", "July", "August",
-            "September", "October", "November", "December"
-        )
-
-        val hour = dateTime.hour % 12
-        val formattedHour = if (hour == 0) 12 else hour
-        val period = if (dateTime.hour < 12) "AM" else "PM"
-
-        "${months[dateTime.month.ordinal]} ${dateTime.day}, " +
-                "${dateTime.year} • " +
-                "${formattedHour}:${dateTime.minute.toString().padStart(2, '0')} $period"
-
-    } catch (_: Exception) {
-        dateString
-    }
-}
+private fun formatSubmittedDate(dateString: String): String =
+    formatInterviewSchedule(dateString)
 
 @Composable
 fun MyResponsesScreen(
     onBack: () -> Unit,
     onNotify: (String) -> Unit
 ) {
-    val repository = koinInject<SubmissionRepository>()
-    val participations by repository.observeParticipations().collectAsState(initial = emptyList())
+    val viewModel = koinViewModel<MyResponsesViewModel>()
+    val participations by viewModel.participations.collectAsState()
     val scope = rememberCoroutineScope()
 
     var offline by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        offline = repository.refreshParticipations() is AppResult.Failure
+        offline = viewModel.refresh() is compose.project.sit_research_hub.domain.model.AppResult.Failure
     }
 
     Column(
@@ -131,7 +107,7 @@ fun MyResponsesScreen(
                     scope.launch {
                         refreshing = true
 
-                        val result = repository.refreshParticipations()
+                        val result = viewModel.refresh()
                         offline = result is AppResult.Failure
 
                         when (result) {

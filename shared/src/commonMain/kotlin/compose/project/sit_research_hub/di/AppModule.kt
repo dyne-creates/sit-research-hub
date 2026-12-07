@@ -18,15 +18,17 @@ import compose.project.sit_research_hub.domain.repository.StudyRepository
 import compose.project.sit_research_hub.domain.repository.SubmissionRepository
 import compose.project.sit_research_hub.domain.repository.InterviewRepository
 import compose.project.sit_research_hub.domain.repository.SettingsRepository
-import compose.project.sit_research_hub.domain.usecase.CheckEligibilityUseCase
-import compose.project.sit_research_hub.domain.usecase.FilterStudiesUseCase
-import compose.project.sit_research_hub.domain.usecase.ValidateAnswersUseCase
-import compose.project.sit_research_hub.domain.usecase.SubmitResponseUseCase
-import compose.project.sit_research_hub.domain.usecase.ValidateStudyUseCase
-import compose.project.sit_research_hub.domain.usecase.CreateInterviewSlotUseCase
-import compose.project.sit_research_hub.domain.usecase.ChooseInterviewSlotUseCase
-import compose.project.sit_research_hub.domain.usecase.ComputeResultsUseCase
+import compose.project.sit_research_hub.domain.repository.LocalDataCleaner
+import compose.project.sit_research_hub.domain.usecase.*
 import compose.project.sit_research_hub.presentation.auth.AuthViewModel
+import compose.project.sit_research_hub.presentation.home.HomeViewModel
+import compose.project.sit_research_hub.presentation.settings.SettingsViewModel
+import compose.project.sit_research_hub.presentation.account.InterviewSchedulesViewModel
+import compose.project.sit_research_hub.presentation.account.MyResponsesViewModel
+import compose.project.sit_research_hub.presentation.research.AddResearchViewModel
+import compose.project.sit_research_hub.presentation.research.ResearchSummaryViewModel
+import compose.project.sit_research_hub.presentation.research.YourResearchesViewModel
+import compose.project.sit_research_hub.presentation.study.StudyDetailViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.KoinAppDeclaration
@@ -48,6 +50,7 @@ fun appModule(config: AppConfig) = module {
     single { get<compose.project.sit_research_hub.data.local.AppDatabase>().studyDao() }
     single { get<compose.project.sit_research_hub.data.local.AppDatabase>().participationDao() }
     single { RoomLocalDataCleaner(get(), get()) }
+    single<LocalDataCleaner> { get<RoomLocalDataCleaner>() }
     single<StudyRepository> { StudyRepositoryImpl(get(), get(), get()) }
     single<SubmissionRepository> { SubmissionRepositoryImpl(get(), get()) }
     single<InterviewRepository> { InterviewRepositoryImpl(get()) }
@@ -60,7 +63,38 @@ fun appModule(config: AppConfig) = module {
     single { CreateInterviewSlotUseCase(get()) }
     single { ChooseInterviewSlotUseCase(get(), get()) }
     single { ComputeResultsUseCase() }
-    viewModel { AuthViewModel(get()) }
+    single { ObserveAuthStateUseCase(get()) }
+    single { RestoreSessionUseCase(get()) }
+    single { SignInWithGoogleUseCase(get()) }
+    single { SignUpWithGoogleUseCase(get()) }
+    single { AcceptProfileConsentUseCase(get()) }
+    single { SaveStudentProfileUseCase(get()) }
+    single { SignOutUseCase(get(), get()) }
+    single { ObserveStudiesUseCase(get()) }
+    single { RefreshStudiesUseCase(get()) }
+    single { GetStudyUseCase(get()) }
+    single { GetEligibleStudyUseCase(get()) }
+    single { SaveStudyUseCase(get(), get()) }
+    single { SetStudyStatusUseCase(get()) }
+    single { ObserveParticipationsUseCase(get()) }
+    single { RefreshParticipationsUseCase(get()) }
+    single { HasParticipatedUseCase(get()) }
+    single { FetchStudyResponsesUseCase(get()) }
+    single { GetInterviewSlotsUseCase(get()) }
+    single { GetBookedInterviewSlotsUseCase(get()) }
+    single { DeleteInterviewSlotUseCase(get()) }
+    single { ObserveSettingsUseCase(get()) }
+    single { UpdateSettingsUseCase(get()) }
+    single { ShareResearchSummaryUseCase(get()) }
+    viewModel { AuthViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get()) }
+    viewModel { AddResearchViewModel(get()) }
+    viewModel { YourResearchesViewModel(get(), get(), get()) }
+    viewModel { MyResponsesViewModel(get(), get()) }
+    viewModel { InterviewSchedulesViewModel(get(), get()) }
+    viewModel { ResearchSummaryViewModel(get(), get(), get(), get(), get()) }
+    viewModel { StudyDetailViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 
 fun initKoin(config: AppConfig, appDeclaration: KoinAppDeclaration = {}) = startKoin {

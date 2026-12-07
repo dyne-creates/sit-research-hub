@@ -20,10 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import compose.project.sit_research_hub.domain.model.*
-import compose.project.sit_research_hub.domain.repository.StudyRepository
-import compose.project.sit_research_hub.domain.usecase.ValidateStudyUseCase
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -31,6 +28,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.LocalDateTime
 import androidx.compose.material3.SelectableDates
+import compose.project.sit_research_hub.presentation.research.AddResearchViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 private data class QuestionDraft(
     val prompt: String = "",
@@ -47,15 +46,6 @@ private data class InterviewDraft(
     val notes: String = ""
 )
 
-private val programOptions = listOf(
-    "BSIT",
-    "BSCS",
-    "BSCPE",
-    "ACT-MM"
-)
-
-private val yearOptions = listOf(1, 2, 3, 4)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddResearchScreen(
@@ -64,8 +54,7 @@ fun AddResearchScreen(
     onBack: () -> Unit,
     onNotify: (String) -> Unit
 ) {
-    val repository = koinInject<StudyRepository>()
-    val validate = koinInject<ValidateStudyUseCase>()
+    val viewModel = koinViewModel<AddResearchViewModel>()
     val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf("") }
@@ -92,7 +81,7 @@ fun AddResearchScreen(
     var datePickerIndex by remember { mutableStateOf<Int?>(null) }
     var timePickerIndex by remember { mutableStateOf<Int?>(null) }
 
-    val actMmOnly = selectedPrograms == setOf("ACT-MM")
+    val actMmOnly = selectedPrograms == setOf(Programs.ACT_MM)
 
     Column(
         modifier = Modifier
@@ -188,7 +177,7 @@ fun AddResearchScreen(
                 color = MaterialTheme.colorScheme.outlineVariant
             )
 
-            programOptions.forEach { program ->
+            Programs.options.forEach { program ->
                 EligibilityCheckbox(
                     label = program,
                     checked = program in selectedPrograms,
@@ -210,10 +199,8 @@ fun AddResearchScreen(
                         selectedPrograms = updatedPrograms
 
                         // ACT-MM only offers year levels 1 and 2.
-                        if (updatedPrograms == setOf("ACT-MM")) {
-                            selectedYears = selectedYears.intersect(
-                                setOf(1, 2)
-                            )
+                        if (updatedPrograms == setOf(Programs.ACT_MM)) {
+                            selectedYears = selectedYears.intersect(Programs.yearLevelsFor(Programs.ACT_MM).toSet())
                         }
                     }
                 )
@@ -250,8 +237,8 @@ fun AddResearchScreen(
                 color = MaterialTheme.colorScheme.outlineVariant
             )
 
-            yearOptions.forEach { year ->
-                val enabled = !(actMmOnly && year in listOf(3, 4))
+            Programs.yearLevels.forEach { year ->
+                val enabled = year in Programs.yearLevelsFor(if (actMmOnly) Programs.ACT_MM else "").toSet()
 
                 EligibilityCheckbox(
                     label = "Year $year",
@@ -677,7 +664,7 @@ fun AddResearchScreen(
                 // ACT-MM only has years 1 and 2.
 
                 val programsToSave = selectedPrograms
-                    .sortedBy { programOptions.indexOf(it) }
+                    .sortedBy { Programs.options.indexOf(it) }
 
                 val yearsToSave = when {
                     actMmOnly && selectedYears.isEmpty() -> {
@@ -706,7 +693,7 @@ fun AddResearchScreen(
                     questions = questions
                 )
 
-                val validation = validate(
+                val validation = viewModel.validate(
                     study,
                     forPublish = true
                 )
@@ -768,11 +755,9 @@ fun AddResearchScreen(
                     saving = true
                     error = null
 
-                    val result = if (type == StudyType.QUALITATIVE) {
-
-                        // Convert the selected dates and times into the
-                        // format expected by the existing database.
-                        val schedules = try {
+                    val schedules = try {
+                        if (type == StudyType.QUALITATIVE) {
+                            // Convert selected dates and times for repository storage.
                             interviewDrafts.map { draft ->
 
                                 val startsAt = LocalDateTime(
@@ -786,20 +771,13 @@ fun AddResearchScreen(
                                     notes = draft.notes.trim()
                                 )
                             }
-                        } catch (_: IllegalArgumentException) {
-                            error = "Please check your interview dates and times."
-                            saving = false
-                            return@launch
-                        }
-
-                        repository.publishQualitativeStudy(
-                            study = study,
-                            slots = schedules
-                        )
-
-                    } else {
-                        repository.saveStudy(study)
+                        } else emptyList()
+                    } catch (_: IllegalArgumentException) {
+                        error = "Please check your interview dates and times."
+                        saving = false
+                        return@launch
                     }
+                    val result = viewModel.save(study, schedules)
 
                     when (result) {
                         is AppResult.Success -> {

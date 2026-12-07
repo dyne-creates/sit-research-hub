@@ -16,9 +16,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.*
-import compose.project.sit_research_hub.domain.repository.StudyRepository
+import compose.project.sit_research_hub.presentation.research.YourResearchesViewModel
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import compose.project.sit_research_hub.ui.components.BottomBar
 import compose.project.sit_research_hub.ui.components.BottomNavTab
 
@@ -32,14 +32,14 @@ fun YourResearchesScreen(
     onStudyClick: (String) -> Unit,
     onResultsClick: (String) -> Unit
 ) {
-    val repository = koinInject<StudyRepository>()
-    val studies by repository.observeStudies().collectAsState(initial = emptyList())
+    val viewModel = koinViewModel<YourResearchesViewModel>()
+    val studies by viewModel.studies.collectAsState()
     val scope = rememberCoroutineScope()
 
     var offline by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        offline = repository.refresh() is AppResult.Failure
+        offline = viewModel.refresh() is AppResult.Failure
     }
 
     val owned = studies.filter { it.ownerId == userId }
@@ -112,7 +112,7 @@ fun YourResearchesScreen(
                 OutlinedButton(
                     onClick = {
                         scope.launch {
-                            val result = repository.refresh()
+                            val result = viewModel.refresh()
                             offline = result is AppResult.Failure
 
                             when (result) {
@@ -329,7 +329,7 @@ fun YourResearchesScreen(
                                                     }
 
                                                 when (
-                                                    val result = repository.setStatus(
+                                                    val result = viewModel.updateStatus(
                                                         study.id,
                                                         next
                                                     )

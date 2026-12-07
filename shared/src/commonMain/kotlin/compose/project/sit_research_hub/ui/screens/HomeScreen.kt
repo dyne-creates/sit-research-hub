@@ -52,18 +52,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.AppResult
-import compose.project.sit_research_hub.domain.model.EligibilityResult
+import compose.project.sit_research_hub.domain.model.Programs
 import compose.project.sit_research_hub.domain.model.StudentProfile
 import compose.project.sit_research_hub.domain.model.Study
 import compose.project.sit_research_hub.domain.model.StudyType
-import compose.project.sit_research_hub.domain.usecase.CheckEligibilityUseCase
 import compose.project.sit_research_hub.presentation.home.HomeViewModel
 import compose.project.sit_research_hub.ui.components.BottomBar
 import compose.project.sit_research_hub.ui.components.BottomNavTab
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
-import org.koin.compose.koinInject
 
 
 @Composable
@@ -77,7 +75,6 @@ fun HomeScreen(
     onYourResearchesClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val checkEligibility = koinInject<CheckEligibilityUseCase>()
     var query by remember { mutableStateOf("") }
     var selectedType by remember { mutableStateOf<String?>(null) }
     var eligibleOnly by remember { mutableStateOf(false) }
@@ -398,7 +395,7 @@ fun HomeScreen(
                         val isEligible = remember(study, userId, profile) {
                             profile == null ||
                                 study.ownerId == userId ||
-                                checkEligibility(study, profile) is EligibilityResult.Eligible
+                                viewModel.isEligible(study, profile)
                         }
 
                         ResearchCard(
@@ -506,16 +503,7 @@ private fun ResearchCard(
     isEligible: Boolean = true,
     onReadMore: () -> Unit
 ) {
-    val dateAdded = study.createdAt
-        .take(10)
-        .split("-")
-        .let { parts ->
-            if (parts.size == 3) {
-                "${parts[1]}-${parts[2]}-${parts[0]}"
-            } else {
-                "Date unavailable"
-            }
-        }
+    val dateAdded = formatDateOnly(study.createdAt)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -665,10 +653,8 @@ private fun formatEligibility(study: Study): String {
     val programs = eligibility.programs
     val years = eligibility.yearLevels.distinct().sorted()
 
-    val programOrder = listOf("BSIT", "BSCS", "BSCPE", "ACT-MM")
-
     val sortedPrograms = programs.sortedBy {
-        val index = programOrder.indexOf(it)
+        val index = Programs.options.indexOf(it)
         if (index == -1) Int.MAX_VALUE else index
     }
 
@@ -678,25 +664,14 @@ private fun formatEligibility(study: Study): String {
         sortedPrograms.joinToString("/")
     }
 
-    val allYears = if (programs == listOf("ACT-MM")) {
-        setOf(1, 2)
-    } else {
-        setOf(1, 2, 3, 4)
-    }
+    val allYears = Programs.yearLevelsFor(programs.singleOrNull().orEmpty()).toSet()
 
     val yearText = if (
         years.isEmpty() || years.toSet() == allYears
     ) {
         "all year levels"
     } else {
-        val yearLabels = years.map { year ->
-            when (year) {
-                1 -> "1st"
-                2 -> "2nd"
-                3 -> "3rd"
-                else -> "${year}th"
-            }
-        }
+        val yearLabels = years.map { Programs.yearLevelLabel(it).substringBefore(' ') }
 
         "${yearLabels.joinToString(" and ")} year students"
     }

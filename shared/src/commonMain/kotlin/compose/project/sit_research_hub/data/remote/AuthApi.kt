@@ -152,6 +152,5 @@ class AuthApi(private val client: HttpClient) {
         if (!response.status.isSuccess()) {
             throw NetworkException("Could not save your profile (${response.status.value}).")
         }
-        Unit
     }
 }

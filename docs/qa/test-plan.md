@@ -26,7 +26,7 @@ The QA team will:
 
 | Feature | Testing coverage |
 | --- | --- |
-| Account Management | Google sign-in, profile setup for program and year level, logout, and access to researcher and respondent functions with one account. |
+| Account Management | Google sign-in, profile setup for program and year level, sign out, and access to researcher and respondent functions with one account. |
 | Research Management | Create, edit, save, publish, and view research. |
 | Question Builder | Multiple choice, checkbox, short answer, paragraph, and rating scale. |
 | Research Feed | Search, category filters, sorting, and study details. |

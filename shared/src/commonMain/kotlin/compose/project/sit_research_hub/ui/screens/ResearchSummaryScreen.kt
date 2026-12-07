@@ -27,19 +27,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.*
-import compose.project.sit_research_hub.domain.repository.InterviewRepository
-import compose.project.sit_research_hub.domain.repository.StudyRepository
-import compose.project.sit_research_hub.domain.repository.SubmissionRepository
-import compose.project.sit_research_hub.domain.repository.TextSharer
-import compose.project.sit_research_hub.domain.usecase.ComputeResultsUseCase
 import compose.project.sit_research_hub.domain.usecase.oneDecimal
-import compose.project.sit_research_hub.domain.usecase.summaryText
+import compose.project.sit_research_hub.presentation.research.ResearchSummaryViewModel
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ResearchSummaryScreen(
@@ -47,79 +42,21 @@ fun ResearchSummaryScreen(
     onBack: () -> Unit,
     onNotify: (String) -> Unit = {}
 ) {
-    val studies = koinInject<StudyRepository>()
-    val submissions = koinInject<SubmissionRepository>()
-    val interviews = koinInject<InterviewRepository>()
-    val compute = koinInject<ComputeResultsUseCase>()
-    val textSharer = koinInject<TextSharer>()
-
-    var study by remember(studyId) { mutableStateOf<Study?>(null) }
-    var results by remember(studyId) {
-        mutableStateOf<List<QuestionResult>>(emptyList())
+    val viewModel = koinViewModel<ResearchSummaryViewModel>()
+    val state by viewModel.uiState.collectAsState()
+    val study = state.study
+    val results = state.results
+    val total = state.responseCount
+    val totalSchedules = state.interviewSlots.size
+    val bookedSlots = state.interviewSlots.filter { !it.bookedBy.isNullOrBlank() }.sortedBy { it.startsAt }
+    val message = state.error ?: when {
+        state.loading -> "Loading results..."
+        study?.type == StudyType.QUALITATIVE && bookedSlots.isEmpty() -> "No interview schedules have been booked yet."
+        study?.type == StudyType.QUALITATIVE -> formatCount(bookedSlots.size, "interview booking", "interview bookings")
+        total == 0 -> "No responses yet."
+        else -> formatCount(total, "response", "responses")
     }
-    var total by remember(studyId) { mutableIntStateOf(0) }
-    var bookedSlots by remember(studyId) {
-        mutableStateOf<List<InterviewSlot>>(emptyList())
-    }
-    var totalSchedules by remember(studyId) { mutableIntStateOf(0) }
-    var message by remember(studyId) {
-        mutableStateOf("Loading results...")
-    }
-
-    LaunchedEffect(studyId) {
-        when (val studyResult = studies.getStudy(studyId)) {
-            is AppResult.Failure -> {
-                message = studyResult.error.message
-                    ?: "Could not load this research."
-            }
-
-            is AppResult.Success -> {
-                val loadedStudy = studyResult.data
-                study = loadedStudy
-
-                if (loadedStudy.type == StudyType.QUALITATIVE) {
-                    // Qualitative studies use interview bookings, not questionnaire responses.
-                    when (val slotResult = interviews.slots(studyId)) {
-                        is AppResult.Failure -> {
-                            message = slotResult.error.message
-                                ?: "Could not load interview bookings."
-                        }
-
-                        is AppResult.Success -> {
-                            totalSchedules = slotResult.data.size
-                            bookedSlots = slotResult.data
-                                .filter { !it.bookedBy.isNullOrBlank() }
-                                .sortedBy { it.startsAt }
-
-                            message = if (bookedSlots.isEmpty()) {
-                                "No interview schedules have been booked yet."
-                            } else {
-                                formatCount(bookedSlots.size, "interview booking", "interview bookings")
-                            }
-                        }
-                    }
-                } else {
-                    // Keep the existing quantitative response summary.
-                    when (val responseResult = submissions.fetchResponses(studyId)) {
-                        is AppResult.Failure -> {
-                            message = responseResult.error.message
-                                ?: "Could not load responses."
-                        }
-
-                        is AppResult.Success -> {
-                            total = responseResult.data.size
-                            results = compute(loadedStudy, responseResult.data)
-                            message = if (responseResult.data.isEmpty()) {
-                                "No responses yet."
-                            } else {
-                                formatCount(total, "response", "responses")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    LaunchedEffect(studyId) { viewModel.load(studyId) }
 
     Column(
         modifier = Modifier
@@ -217,12 +154,10 @@ fun ResearchSummaryScreen(
                 if (item.type == StudyType.QUANTITATIVE) {
                     TextButton(
                         onClick = {
-                            val text = summaryText(item, total, results)
-                            message = runCatching {
-                                textSharer.share(item.title, text)
-                            }.getOrElse {
+                            val result = runCatching { viewModel.share() }.getOrNull()
+                            onNotify(result ?: run {
                                 "Could not share this summary."
-                            }
+                            })
                         },
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -231,7 +166,7 @@ fun ResearchSummaryScreen(
                         )
                     ) {
                         Text(
-                            text = "↗ ${textSharer.actionLabel}",
+                            text = "↗ ${viewModel.shareActionLabel}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -783,6 +718,12 @@ private val shortMonthNames = listOf(
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 
+internal fun formatDateOnly(raw: String?): String {
+    val date = raw?.let(::parseDateOrNull) ?: return "Date unavailable"
+    val monthName = shortMonthNames[date.month.ordinal]
+    return "$monthName ${date.day}, ${date.year}"
+}
+
 internal fun formatParticipantName(rawName: String?, fallbackEmail: String?): String {
     val trimmed = rawName?.trim().orEmpty()
     if (trimmed.isBlank()) {
@@ -828,9 +769,8 @@ internal fun formatInterviewSchedule(raw: String): String {
 internal fun formatBookedOnDate(raw: String?): String {
     val trimmed = raw?.trim().orEmpty()
     if (trimmed.isBlank()) return "Booking date unavailable"
-    val date = parseDateOrNull(trimmed) ?: return "Booked on $trimmed"
-    val monthName = shortMonthNames[date.month.ordinal]
-    return "Booked on $monthName ${date.day}, ${date.year}"
+    val date = formatDateOnly(trimmed)
+    return if (date == "Date unavailable") "Booked on $trimmed" else "Booked on $date"
 }
 
 private fun normalizeIsoTimestamp(raw: String): String {

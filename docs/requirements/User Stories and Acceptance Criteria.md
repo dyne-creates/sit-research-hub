@@ -88,7 +88,7 @@
 | **AC-01** | Given that I open the app, when I select Sign in with my University account, then the app starts the Google sign-in process. |
 | **AC-02** | Given I sign in for the first time, when sign-in succeeds, then the app asks me to select my academic program and year level and to agree to the privacy policy and data collection terms before I continue to the home page. |
 | **AC-03** | Given I attempt to sign in with an account that is not a university account, when the sign-in fails, then the app denies access and displays a clear error message. |
-| **AC-04** | Given I am signed in, when I select Log Out on the My Account screen, then the app ends my session and returns me to the sign-in screen. |
+| **AC-04** | Given I am signed in, when I select Sign Out on the My Account screen, then the app ends my session and returns me to the sign-in screen. |
 
 **US-10: Use One Account for Both Roles**
 

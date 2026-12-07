@@ -185,16 +185,8 @@ fun AccountScreen(
                                             program = option
                                             programExpanded = false
 
-                                            val currentYear = year
-                                                .firstOrNull(Char::isDigit)
-                                                ?.digitToIntOrNull()
-
-                                            if (
-                                                option == "ACT-MM" &&
-                                                currentYear != null &&
-                                                currentYear > 2
-                                            ) {
-                                                year = "1st Year"
+                                            if (Programs.yearLevelNumber(year) !in Programs.yearLevelsFor(option)) {
+                                                year = Programs.yearLevelOptionsFor(option).first()
                                             }
                                         }
                                     )
@@ -235,18 +227,7 @@ fun AccountScreen(
                                     yearExpanded = false
                                 }
                             ) {
-                                (
-                                        if (program == "ACT-MM") {
-                                            listOf("1st Year", "2nd Year")
-                                        } else {
-                                            listOf(
-                                                "1st Year",
-                                                "2nd Year",
-                                                "3rd Year",
-                                                "4th Year"
-                                            )
-                                        }
-                                        ).forEach { option ->
+                                Programs.yearLevelOptionsFor(program).forEach { option ->
                                         DropdownMenuItem(
                                             text = { Text(option) },
                                             onClick = {
@@ -270,20 +251,14 @@ fun AccountScreen(
                         // SAVE BUTTON
                         Button(
                             onClick = {
-                                val level = year
-                                    .firstOrNull(Char::isDigit)
-                                    ?.digitToIntOrNull()
-
                                 error = when {
-                                    program !in Programs.options ->
-                                        "Choose a valid academic program."
-
-                                    level !in Programs.yearLevels ->
-                                        "Choose a valid year level."
-
-                                    program == "ACT-MM" && level !in 1..2 ->
-                                        "ACT-MM is available only for first and second year."
-
+                                    program !in Programs.options -> "Choose a valid academic program."
+                                    Programs.yearLevelNumber(year) !in Programs.yearLevelsFor(program) ->
+                                        if (program == Programs.ACT_MM) {
+                                            "ACT-MM is available only for first and second year."
+                                        } else {
+                                            "Choose a valid year level."
+                                        }
                                     else -> null
                                 }
 
@@ -321,13 +296,13 @@ fun AccountScreen(
 
             AccountLink("Interview Schedules", onInterviewSchedules)
 
-            // LOG OUT
+            // SIGN OUT
             TextButton(
                 onClick = onSignOut,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "Log Out",
+                    "Sign Out",
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Bold
                 )

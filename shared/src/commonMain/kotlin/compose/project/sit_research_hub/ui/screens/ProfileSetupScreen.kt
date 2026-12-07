@@ -36,13 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
-private val Programs = listOf("BSIT", "BSCS", "BSCPE", "ACT-MM")
-private val Years = listOf("1st Year", "2nd Year", "3rd Year", "4th Year")
+import compose.project.sit_research_hub.domain.model.Programs
+import compose.project.sit_research_hub.domain.model.StudentProfile
 
 @Composable
 fun ProfileSetupScreen(
-    onContinue: (program: String, yearLevel: String) -> Unit,
+    onContinue: (StudentProfile) -> Unit,
     isSaving: Boolean = false,
     externalError: String? = null
 ) {
@@ -64,8 +63,24 @@ fun ProfileSetupScreen(
                 Text("Welcome to SIT Research Hub", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text("Tell us about yourself so we can show studies you qualify for.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-                ProfileDropdown("Academic program", program ?: "Select program", Programs, onSelected = { program = it; if (it == "ACT-MM" && year in listOf("3rd Year", "4th Year")) year = null })
-                ProfileDropdown("Year level", year ?: "Select year level", Years.filterNot { program == "ACT-MM" && it in listOf("3rd Year", "4th Year") }, enabled = program != null, onSelected = { year = it })
+                ProfileDropdown(
+                    label = "Academic program",
+                    value = program ?: "Select program",
+                    options = Programs.options,
+                    onSelected = { selectedProgram ->
+                        program = selectedProgram
+                        if (year?.let { Programs.yearLevelNumber(it) !in Programs.yearLevelsFor(selectedProgram) } == true) {
+                            year = null
+                        }
+                    }
+                )
+                ProfileDropdown(
+                    label = "Year level",
+                    value = year ?: "Select year level",
+                    options = program?.let(Programs::yearLevelOptionsFor).orEmpty(),
+                    enabled = program != null,
+                    onSelected = { year = it }
+                )
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = consent, onCheckedChange = { consent = it })
@@ -73,7 +88,11 @@ fun ProfileSetupScreen(
                 }
                 (externalError ?: error)?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                val isProfileSetupComplete = program != null && year != null && consent
+                val selectedProfile = program?.let { selectedProgram ->
+                    year?.takeIf { Programs.isValidProfile(selectedProgram, it) }
+                        ?.let { selectedYear -> StudentProfile(selectedProgram, selectedYear) }
+                }
+                val isProfileSetupComplete = selectedProfile != null && consent
 
                 Text(
                     text = if (isSaving) "Saving profile..."  else "Continue to Home",
@@ -89,7 +108,7 @@ fun ProfileSetupScreen(
                             enabled = isProfileSetupComplete && !isSaving
                         ) {
                             error = null
-                            onContinue(program!!, year!!)
+                            selectedProfile?.let(onContinue)
                         }
                 )
             }

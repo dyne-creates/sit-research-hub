@@ -19,20 +19,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.*
-import compose.project.sit_research_hub.domain.repository.StudyRepository
-import compose.project.sit_research_hub.domain.repository.InterviewRepository
-import compose.project.sit_research_hub.domain.usecase.SubmitResponseUseCase
-import compose.project.sit_research_hub.domain.usecase.CreateInterviewSlotUseCase
-import compose.project.sit_research_hub.domain.usecase.ChooseInterviewSlotUseCase
 import compose.project.sit_research_hub.ui.theme.ResearchBlue
 import compose.project.sit_research_hub.ui.theme.ResearchPaleBlue
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
-import compose.project.sit_research_hub.domain.usecase.CheckEligibilityUseCase
-import compose.project.sit_research_hub.domain.repository.SubmissionRepository
+import compose.project.sit_research_hub.presentation.study.StudyDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,21 +37,13 @@ fun StudyDetailScreen(
     onBackClick: () -> Unit,
     onNotify: (String) -> Unit
 ) {
-    val studies = koinInject<StudyRepository>()
-    val submit = koinInject<SubmitResponseUseCase>()
-    val interviews = koinInject<InterviewRepository>()
-    val createSlot = koinInject<CreateInterviewSlotUseCase>()
-    val chooseSlot = koinInject<ChooseInterviewSlotUseCase>()
-
+    val viewModel = koinViewModel<StudyDetailViewModel>()
+    val uiState by viewModel.uiState.collectAsState()
     val scope = rememberCoroutineScope()
-
-    var study by remember(researchId) { mutableStateOf<Study?>(null) }
-    var loadError by remember(researchId) { mutableStateOf<String?>(null) }
-    var sending by remember { mutableStateOf(false) }
-
-    var slots by remember(researchId) {
-        mutableStateOf<List<InterviewSlot>>(emptyList())
-    }
+    val study = uiState.study
+    val loadError = uiState.loadError
+    val sending = uiState.sending
+    val slots = uiState.slots
 
     var showResponseSuccess by remember(researchId) {
         mutableStateOf(false)
@@ -74,47 +60,12 @@ fun StudyDetailScreen(
 
     var showInterviewDatePicker by remember { mutableStateOf(false) }
     var showInterviewTimePicker by remember { mutableStateOf(false) }
-    val checkEligibility = koinInject<CheckEligibilityUseCase>()
-    val submissions = koinInject<SubmissionRepository>()
 
     val answers = remember(researchId) {
         mutableStateMapOf<String, List<String>>()
     }
-    var accessStatus by remember(researchId) {
-        mutableStateOf<StudyAccess?>(null)
-    }
-
-    LaunchedEffect(researchId) {
-        when (val result = studies.getEligibleStudy(researchId, userId, profile)) {
-            is AppResult.Success -> {
-                study = result.data
-                val hasParticipated = submissions.hasParticipated(researchId)
-
-                accessStatus = checkEligibility.access(
-                    result.data,
-                    userId,
-                    profile,
-                    hasParticipated
-                )
-
-                val canLoadSlots = result.data.ownerId == userId ||
-                    accessStatus !is StudyAccess.NotEligible
-                if (result.data.type == StudyType.QUALITATIVE && canLoadSlots) {
-                    when (val slotResult = interviews.slots(researchId)) {
-                        is AppResult.Success -> slots = slotResult.data
-
-                        is AppResult.Failure -> {
-                            onNotify(slotResult.error.message ?: "Unable to load interview slots.")
-                        }
-                    }
-                }
-            }
-
-            is AppResult.Failure -> {
-                loadError = result.error.message
-            }
-        }
-    }
+    val accessStatus = uiState.accessStatus
+    LaunchedEffect(researchId, userId, profile) { viewModel.load(researchId, userId, profile, onNotify) }
 
     Column(
         modifier = Modifier
@@ -188,9 +139,7 @@ fun StudyDetailScreen(
             }
         } else {
             val isOwner = item.ownerId == userId
-            val syncEligibility = remember(item, profile) { checkEligibility(item, profile) }
             val notEligibleReason = (accessStatus as? StudyAccess.NotEligible)?.reason
-                ?: (syncEligibility as? EligibilityResult.NotEligible)?.reason
             val blockedByEligibility = !isOwner && notEligibleReason != null
 
             if (blockedByEligibility) {
@@ -820,7 +769,7 @@ fun StudyDetailScreen(
                                                     "${hour12.toString().padStart(2, '0')}:$minute $period"
 
                                                 when (
-                                                    val result = createSlot(
+                                                    val result = viewModel.createSlot(
                                                         item,
                                                         formattedDate,
                                                         formattedTime,
@@ -829,7 +778,6 @@ fun StudyDetailScreen(
                                                     )
                                                 ) {
                                                     is AppResult.Success -> {
-                                                        slots = slots + result.data
                                                         onNotify("Interview slot added.")
 
                                                         interviewDate = ""
@@ -1041,13 +989,9 @@ fun StudyDetailScreen(
                                                         scope.launch {
                                                             when (
                                                                 val result =
-                                                                    interviews.delete(slot.id)
+                                                                    viewModel.deleteSlot(slot.id)
                                                             ) {
                                                                 is AppResult.Success -> {
-                                                                    slots = slots.filterNot {
-                                                                        it.id == slot.id
-                                                                    }
-
                                                                     onNotify("Interview slot removed.")
                                                                 }
 
@@ -1074,28 +1018,14 @@ fun StudyDetailScreen(
                                                 onClick = {
                                                     scope.launch {
                                                         when (
-                                                            val result = chooseSlot(
+                                                            val result = viewModel.chooseSlot(
                                                                 item,
                                                                 userId,
                                                                 profile,
-                                                                slot,
-                                                                slots
+                                                                slot
                                                             )
                                                         ) {
                                                             is AppResult.Success -> {
-                                                                when (
-                                                                    val latest =
-                                                                        interviews.slots(researchId)
-                                                                ) {
-                                                                    is AppResult.Success -> {
-                                                                        slots = latest.data
-                                                                    }
-
-                                                                    is AppResult.Failure -> {
-                                                                        onNotify(latest.error.message ?: "Unable to refresh interview slots.")
-                                                                    }
-                                                                }
-
                                                                 showInterviewSuccess = true
                                                             }
 
@@ -1146,10 +1076,8 @@ fun StudyDetailScreen(
                         shape = RoundedCornerShape(12.dp),
                         onClick = {
                             scope.launch {
-                                sending = true
-
                                 when (
-                                    val result = submit(
+                                    val result = viewModel.submit(
                                         item,
                                         userId,
                                         profile,
@@ -1172,7 +1100,6 @@ fun StudyDetailScreen(
                                     }
                                 }
 
-                                sending = false
                             }
                         }
                     ) {
