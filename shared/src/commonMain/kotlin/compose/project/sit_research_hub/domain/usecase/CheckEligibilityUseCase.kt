@@ -10,12 +10,16 @@ class CheckEligibilityUseCase {
         val year = profile.yearLevelNumber
         val yearMismatch = eligibility.yearLevels.isNotEmpty() &&
             (year == null || year !in eligibility.yearLevels)
-        if (programMismatch || yearMismatch) {
-            val parts = buildList {
-                if (programMismatch) add("program (${eligibility.programs.joinToString()})")
-                if (yearMismatch) add("year level (${eligibility.yearLevels.sorted().joinToString()})")
-            }
-            return EligibilityResult.NotEligible("Open only to: ${parts.joinToString(" and ")}.")
+        if (programMismatch && yearMismatch) {
+            return EligibilityResult.NotEligible(
+                "Open only to: ${eligibility.programs.joinToString()} (year level ${eligibility.yearLevels.sorted().joinToString()})."
+            )
+        }
+        if (programMismatch) {
+            return EligibilityResult.NotEligible("Open only to: ${eligibility.programs.joinToString()}.")
+        }
+        if (yearMismatch) {
+            return EligibilityResult.NotEligible("Open only to year level ${eligibility.yearLevels.sorted().joinToString()}.")
         }
         return EligibilityResult.Eligible
     }

@@ -42,16 +42,19 @@ class ChooseInterviewSlotUseCaseTest {
 
     private val repository = FakeInterviewRepository()
     private val useCase = ChooseInterviewSlotUseCase(repository)
+    private val eligibleProfile = StudentProfile(program = "BSIT", yearLevel = "2nd Year")
 
     private fun createStudy(
-        ownerId: String = "researcher-001"
+        ownerId: String = "researcher-001",
+        eligibility: Eligibility = Eligibility()
     ) = Study(
         id = "study-001",
         ownerId = ownerId,
         ownerName = "Test Researcher",
         title = "Sample Interview Study",
         description = "Sample description",
-        type = StudyType.QUALITATIVE
+        type = StudyType.QUALITATIVE,
+        eligibility = eligibility
     )
 
     private fun createSlot(
@@ -71,6 +74,7 @@ class ChooseInterviewSlotUseCaseTest {
         val result = useCase(
             createStudy(ownerId = "student-001"),
             "student-001",
+            eligibleProfile,
             createSlot(),
             emptyList()
         )
@@ -81,10 +85,26 @@ class ChooseInterviewSlotUseCaseTest {
     }
 
     @Test
+    fun ineligibleStudentCannotBookSlot() = runTest {
+        val result = useCase(
+            createStudy(eligibility = Eligibility(programs = listOf("BSCS"))),
+            "student-001",
+            eligibleProfile,
+            createSlot(),
+            emptyList()
+        )
+
+        val failure = assertIs<AppResult.Failure>(result)
+        assertTrue(failure.error is NotEligibleException)
+        assertEquals(null, repository.bookedSlotId)
+    }
+
+    @Test
     fun occupiedSlotCannotBeBooked() = runTest {
         val result = useCase(
             createStudy(),
             "student-001",
+            eligibleProfile,
             createSlot(bookedBy = "another-student"),
             emptyList()
         )
@@ -101,6 +121,7 @@ class ChooseInterviewSlotUseCaseTest {
         val result = useCase(
             createStudy(),
             "student-001",
+            eligibleProfile,
             createSlot(),
             listOf(existingBooking)
         )
@@ -117,6 +138,7 @@ class ChooseInterviewSlotUseCaseTest {
         val result = useCase(
             createStudy(),
             "student-001",
+            eligibleProfile,
             slot,
             emptyList()
         )
@@ -130,6 +152,7 @@ class ChooseInterviewSlotUseCaseTest {
         val result = useCase(
             createStudy(),
             "student-002",
+            eligibleProfile,
             createSlot(),
             emptyList()
         )
