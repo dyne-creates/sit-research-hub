@@ -7,6 +7,7 @@ interface StudyRepository {
     fun observeStudies(): Flow<List<Study>>
     suspend fun refresh(): AppResult<Unit>
     suspend fun getStudy(id: String): AppResult<Study>
+    suspend fun getEligibleStudy(id: String, userId: String, profile: StudentProfile): AppResult<Study>
     suspend fun saveStudy(study: Study): AppResult<Study>
     suspend fun publishQualitativeStudy(
         study: Study,

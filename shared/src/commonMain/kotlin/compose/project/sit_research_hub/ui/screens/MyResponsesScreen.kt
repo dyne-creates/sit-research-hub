@@ -76,7 +76,8 @@ fun MyResponsesScreen(
         ) {
             TextButton(
                 onClick = onBack,
-                contentPadding = PaddingValues(0.dp),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )

@@ -107,7 +107,8 @@ fun AddResearchScreen(
         Column {
             TextButton(
                 onClick = onBack,
-                contentPadding = PaddingValues(horizontal = 0.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text("← Back")
             }

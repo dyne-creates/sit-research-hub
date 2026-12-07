@@ -5,11 +5,18 @@ import compose.project.sit_research_hub.domain.model.*
 class CheckEligibilityUseCase {
     operator fun invoke(study: Study, profile: StudentProfile): EligibilityResult {
         val eligibility = study.eligibility
-        if (eligibility.programs.isNotEmpty() && eligibility.programs.none { normalizeProgram(it) == normalizeProgram(profile.program) })
-            return EligibilityResult.NotEligible("Open only to: ${eligibility.programs.joinToString()}.")
+        val programMismatch = eligibility.programs.isNotEmpty() &&
+            eligibility.programs.none { normalizeProgram(it) == normalizeProgram(profile.program) }
         val year = profile.yearLevelNumber
-        if (eligibility.yearLevels.isNotEmpty() && (year == null || year !in eligibility.yearLevels))
-            return EligibilityResult.NotEligible("Open only to year level ${eligibility.yearLevels.sorted().joinToString()}.")
+        val yearMismatch = eligibility.yearLevels.isNotEmpty() &&
+            (year == null || year !in eligibility.yearLevels)
+        if (programMismatch || yearMismatch) {
+            val parts = buildList {
+                if (programMismatch) add("program (${eligibility.programs.joinToString()})")
+                if (yearMismatch) add("year level (${eligibility.yearLevels.sorted().joinToString()})")
+            }
+            return EligibilityResult.NotEligible("Open only to: ${parts.joinToString(" and ")}.")
+        }
         return EligibilityResult.Eligible
     }
 

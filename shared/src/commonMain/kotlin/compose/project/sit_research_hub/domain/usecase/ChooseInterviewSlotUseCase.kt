@@ -50,9 +50,19 @@ class CreateInterviewSlotUseCase(private val interviews: InterviewRepository) {
     }
 }
 
-class ChooseInterviewSlotUseCase(private val interviews: InterviewRepository) {
-    suspend operator fun invoke(study: Study, userId: String, slot: InterviewSlot, all: List<InterviewSlot>): AppResult<Unit> = when {
+class ChooseInterviewSlotUseCase(
+    private val interviews: InterviewRepository,
+    private val check: CheckEligibilityUseCase = CheckEligibilityUseCase()
+) {
+    suspend operator fun invoke(
+        study: Study,
+        userId: String,
+        profile: StudentProfile,
+        slot: InterviewSlot,
+        all: List<InterviewSlot>
+    ): AppResult<Unit> = when {
         study.ownerId == userId -> AppResult.Failure(OwnStudyException())
+        check(study, profile) is EligibilityResult.NotEligible -> AppResult.Failure(NotEligibleException())
         !slot.isAvailable -> AppResult.Failure(ConflictException("That interview slot was just taken."))
         all.any { it.bookedBy == userId } -> AppResult.Failure(ConflictException("You already chose an interview slot."))
         else -> interviews.book(slot.id)

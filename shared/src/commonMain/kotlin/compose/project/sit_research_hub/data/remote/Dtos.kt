@@ -95,14 +95,24 @@ data class ProfileDto(
     @SerialName("created_at") val createdAt: String = ""
 )
 @Serializable data class SlotDto(
-    val id: String, @SerialName("study_id") val studyId: String, @SerialName("starts_at") val startsAt: String,
-    val location: String, val notes: String = "", @SerialName("booked_by") val bookedBy: String? = null,
-    @SerialName("booked_by_name") val bookedByName: String? = null
+    val id: String,
+    @SerialName("study_id") val studyId: String,
+    @SerialName("starts_at") val startsAt: String,
+    val location: String,
+    val notes: String = "",
+    @SerialName("booked_by") val bookedBy: String? = null,
+    @SerialName("booked_by_name") val bookedByName: String? = null,
+    @SerialName("booked_by_email") val bookedByEmail: String? = null,
+    @SerialName("booked_by_program") val bookedByProgram: String? = null,
+    @SerialName("booked_by_year_level") val bookedByYearLevel: Int? = null,
+    @SerialName("booked_at") val bookedAt: String? = null,
+    @SerialName("created_at") val createdAt: String? = null
 )
 @Serializable data class NewSlotDto(
     @SerialName("study_id") val studyId: String, @SerialName("starts_at") val startsAt: String,
     val location: String, val notes: String
 )
+@Serializable data class StudyIdRequest(@SerialName("p_study_id") val studyId: String)
 @Serializable data class BookSlotRequest(@SerialName("p_slot_id") val slotId: String)
 
 @Serializable

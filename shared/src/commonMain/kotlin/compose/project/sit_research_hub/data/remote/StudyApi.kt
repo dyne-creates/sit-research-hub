@@ -10,12 +10,21 @@ import io.ktor.http.contentType
 
 class StudyApi(private val rest: RestClient) {
     suspend fun list(): List<StudyDto> = rest.send(HttpMethod.Get, "rest/v1/studies") {
-        parameter("select", "*"); parameter("order", "created_at.desc")
+        parameter(
+            "select",
+            "id,owner_id,owner_name,title,description,study_type,requirements,eligible_programs,eligible_year_levels,is_anonymous,one_response_per_respondent,status,created_at"
+        )
+        parameter("order", "created_at.desc")
     }.body()
 
     suspend fun get(id: String): StudyDto? = rest.send(HttpMethod.Get, "rest/v1/studies") {
         parameter("id", "eq.$id"); parameter("select", "*")
     }.body<List<StudyDto>>().firstOrNull()
+
+    suspend fun getDetail(id: String): StudyDto = rest.send(HttpMethod.Post, "rest/v1/rpc/get_study_detail") {
+        contentType(ContentType.Application.Json)
+        setBody(StudyIdRequest(id))
+    }.body()
 
     suspend fun create(dto: NewStudyDto): StudyDto = rest.send(HttpMethod.Post, "rest/v1/studies") {
         header("Prefer", "return=representation"); contentType(ContentType.Application.Json); setBody(dto)

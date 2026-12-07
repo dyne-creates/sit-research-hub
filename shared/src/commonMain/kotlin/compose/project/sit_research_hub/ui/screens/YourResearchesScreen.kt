@@ -347,7 +347,8 @@ fun YourResearchesScreen(
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        contentPadding = PaddingValues(vertical = 2.dp)
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
                                         Text(
                                             text = if (

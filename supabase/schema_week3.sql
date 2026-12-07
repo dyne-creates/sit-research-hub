@@ -65,15 +65,67 @@ create table if not exists public.interview_slots (
   notes text not null default '',
   booked_by uuid references auth.users(id) on delete set null,
   booked_by_name text,
+  booked_by_email text,
+  booked_by_program text,
+  booked_by_year_level int,
+  booked_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.interview_slots add column if not exists booked_by_email text;
+alter table public.interview_slots add column if not exists booked_by_program text;
+alter table public.interview_slots add column if not exists booked_by_year_level int;
+alter table public.interview_slots add column if not exists booked_at timestamptz;
+
+update public.interview_slots as sl
+set booked_by_name = coalesce(
+        nullif(btrim(sl.booked_by_name), ''),
+        nullif(btrim(p.full_name), ''),
+        nullif(btrim(u.raw_user_meta_data->>'full_name'), ''),
+        nullif(btrim(u.raw_user_meta_data->>'name'), ''),
+        nullif(btrim(p.email), ''),
+        u.email
+    ),
+    booked_by_email = coalesce(nullif(btrim(sl.booked_by_email), ''), nullif(btrim(p.email), ''), u.email),
+    booked_by_program = coalesce(nullif(btrim(sl.booked_by_program), ''), p.program),
+    booked_by_year_level = coalesce(sl.booked_by_year_level, p.year_level),
+    booked_at = coalesce(sl.booked_at, sl.created_at)
+from auth.users as u
+left join public.profiles as p on p.id = u.id
+where sl.booked_by = u.id
+  and (
+    sl.booked_by_name is null
+    or sl.booked_by_email is null
+    or sl.booked_by_program is null
+    or sl.booked_by_year_level is null
+    or sl.booked_at is null
+  );
 create index if not exists slots_study_idx on public.interview_slots(study_id);
 alter table public.interview_slots enable row level security;
+create or replace function public.is_eligible_for_study(p_study_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.studies as s
+    join public.profiles as p on p.id = auth.uid()
+    where s.id = p_study_id
+      and s.status = 'PUBLISHED'
+      and (cardinality(s.eligible_programs) = 0 or p.program = any(s.eligible_programs))
+      and (cardinality(s.eligible_year_levels) = 0 or p.year_level = any(s.eligible_year_levels))
+  );
+$$;
+revoke all on function public.is_eligible_for_study(uuid) from public, anon;
+grant execute on function public.is_eligible_for_study(uuid) to authenticated;
+
 drop policy if exists "slots: read" on public.interview_slots;
 create policy "slots: read" on public.interview_slots for select to authenticated using (
   exists (select 1 from public.studies s where s.id = study_id and s.owner_id = auth.uid())
   or booked_by = auth.uid()
-  or (booked_by is null and exists (select 1 from public.studies s where s.id = study_id and s.status = 'PUBLISHED'))
+  or (booked_by is null and public.is_eligible_for_study(study_id))
 );
 drop policy if exists "slots: owner inserts" on public.interview_slots;
 create policy "slots: owner inserts" on public.interview_slots for insert to authenticated
@@ -108,9 +160,58 @@ end; $$;
 revoke all on function public.submit_response(uuid, jsonb) from public, anon;
 grant execute on function public.submit_response(uuid, jsonb) to authenticated;
 
+create or replace function public.get_study_detail(p_study_id uuid)
+returns public.studies
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  s public.studies%rowtype;
+  p public.profiles%rowtype;
+begin
+  if uid is null then raise exception 'NOT_SIGNED_IN'; end if;
+  select * into s from public.studies where id = p_study_id;
+  if not found then raise exception 'STUDY_NOT_AVAILABLE'; end if;
+
+  if s.owner_id = uid then
+    return s;
+  end if;
+
+  if s.status <> 'PUBLISHED' then
+    raise exception 'STUDY_NOT_AVAILABLE';
+  end if;
+
+  if exists (select 1 from public.participations where study_id = p_study_id and user_id = uid)
+     or exists (select 1 from public.interview_slots where study_id = p_study_id and booked_by = uid) then
+    return s;
+  end if;
+
+  select * into p from public.profiles where id = uid;
+  if not found then raise exception 'PROFILE_REQUIRED'; end if;
+  if cardinality(s.eligible_programs) > 0 and not (p.program = any(s.eligible_programs)) then
+    raise exception 'NOT_ELIGIBLE';
+  end if;
+  if cardinality(s.eligible_year_levels) > 0 and not (p.year_level = any(s.eligible_year_levels)) then
+    raise exception 'NOT_ELIGIBLE';
+  end if;
+
+  return s;
+end;
+$$;
+revoke all on function public.get_study_detail(uuid) from public, anon;
+grant execute on function public.get_study_detail(uuid) to authenticated;
+
 create or replace function public.book_interview_slot(p_slot_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); sl public.interview_slots%rowtype; s public.studies%rowtype; nm text;
+declare
+  uid uuid := auth.uid();
+  sl public.interview_slots%rowtype;
+  s public.studies%rowtype;
+  p public.profiles%rowtype;
+  u_email text;
+  u_name text;
 begin
   if uid is null then raise exception 'NOT_SIGNED_IN'; end if;
   select * into sl from public.interview_slots where id = p_slot_id for update;
@@ -118,13 +219,53 @@ begin
   select * into s from public.studies where id = sl.study_id;
   if s.status <> 'PUBLISHED' then raise exception 'STUDY_NOT_AVAILABLE'; end if;
   if s.owner_id = uid then raise exception 'OWN_STUDY'; end if;
+  select * into p from public.profiles where id = uid;
+  if not found then raise exception 'PROFILE_REQUIRED'; end if;
+  if cardinality(s.eligible_programs) > 0 and not (p.program = any(s.eligible_programs)) then raise exception 'NOT_ELIGIBLE'; end if;
+  if cardinality(s.eligible_year_levels) > 0 and not (p.year_level = any(s.eligible_year_levels)) then raise exception 'NOT_ELIGIBLE'; end if;
   if sl.booked_by is not null then raise exception 'SLOT_TAKEN'; end if;
   if exists (select 1 from public.interview_slots where study_id = sl.study_id and booked_by = uid) then raise exception 'ALREADY_BOOKED'; end if;
-  select coalesce(full_name, email) into nm from public.profiles where id = uid;
-  update public.interview_slots set booked_by = uid, booked_by_name = nm where id = p_slot_id;
+  select
+    u.email,
+    coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'), ''), nullif(btrim(u.raw_user_meta_data->>'name'), ''))
+  into u_email, u_name
+  from auth.users as u
+  where u.id = uid;
+  update public.interview_slots
+  set booked_by = uid,
+      booked_by_name = coalesce(nullif(btrim(p.full_name), ''), u_name, nullif(btrim(p.email), ''), u_email),
+      booked_by_email = coalesce(nullif(btrim(p.email), ''), u_email),
+      booked_by_program = p.program,
+      booked_by_year_level = p.year_level,
+      booked_at = now()
+  where id = p_slot_id;
 end; $$;
+
 revoke all on function public.book_interview_slot(uuid) from public, anon;
 grant execute on function public.book_interview_slot(uuid) to authenticated;
+
+create or replace function public.can_owner_read_booker_profile(p_profile_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.interview_slots as sl
+    join public.studies as s on s.id = sl.study_id
+    where sl.booked_by = p_profile_id
+      and s.owner_id = auth.uid()
+  );
+$$;
+revoke all on function public.can_owner_read_booker_profile(uuid) from public, anon;
+grant execute on function public.can_owner_read_booker_profile(uuid) to authenticated;
+
+drop policy if exists "profiles: study owner reads interview bookers" on public.profiles;
+create policy "profiles: study owner reads interview bookers" on public.profiles
+  for select to authenticated
+  using (public.can_owner_read_booker_profile(id));
 
 -- Publish a qualitative study and all its interview schedules atomically.
 create or replace function public.publish_qualitative_study(

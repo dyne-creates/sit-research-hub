@@ -49,7 +49,7 @@ fun appModule(config: AppConfig) = module {
     single { get<compose.project.sit_research_hub.data.local.AppDatabase>().studyDao() }
     single { get<compose.project.sit_research_hub.data.local.AppDatabase>().participationDao() }
     single { RoomLocalDataCleaner(get(), get()) }
-    single<StudyRepository> { StudyRepositoryImpl(get(), get()) }
+    single<StudyRepository> { StudyRepositoryImpl(get(), get(), get()) }
     single<SubmissionRepository> { SubmissionRepositoryImpl(get(), get()) }
     single<InterviewRepository> { InterviewRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
@@ -59,7 +59,7 @@ fun appModule(config: AppConfig) = module {
     single { SubmitResponseUseCase(get(), get(), get()) }
     single { ValidateStudyUseCase() }
     single { CreateInterviewSlotUseCase(get()) }
-    single { ChooseInterviewSlotUseCase(get()) }
+    single { ChooseInterviewSlotUseCase(get(), get()) }
     single { ComputeResultsUseCase() }
     viewModel { AuthViewModel(get()) }
 }

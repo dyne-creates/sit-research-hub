@@ -70,6 +70,7 @@ fun StudyDetailScreen(
     var interviewDate by remember { mutableStateOf("") }
     var interviewTime by remember { mutableStateOf("") }
     var interviewLocation by remember { mutableStateOf("") }
+    var interviewNotes by remember { mutableStateOf("") }
 
     var showInterviewDatePicker by remember { mutableStateOf(false) }
     var showInterviewTimePicker by remember { mutableStateOf(false) }
@@ -84,7 +85,7 @@ fun StudyDetailScreen(
     }
 
     LaunchedEffect(researchId) {
-        when (val result = studies.getStudy(researchId)) {
+        when (val result = studies.getEligibleStudy(researchId, userId, profile)) {
             is AppResult.Success -> {
                 study = result.data
                 val hasParticipated = submissions.hasParticipated(researchId)
@@ -96,7 +97,9 @@ fun StudyDetailScreen(
                     hasParticipated
                 )
 
-                if (result.data.type == StudyType.QUALITATIVE) {
+                val canLoadSlots = result.data.ownerId == userId ||
+                    accessStatus !is StudyAccess.NotEligible
+                if (result.data.type == StudyType.QUALITATIVE && canLoadSlots) {
                     when (val slotResult = interviews.slots(researchId)) {
                         is AppResult.Success -> slots = slotResult.data
 
@@ -185,6 +188,68 @@ fun StudyDetailScreen(
             }
         } else {
             val isOwner = item.ownerId == userId
+            val syncEligibility = remember(item, profile) { checkEligibility(item, profile) }
+            val notEligibleReason = (accessStatus as? StudyAccess.NotEligible)?.reason
+                ?: (syncEligibility as? EligibilityResult.NotEligible)?.reason
+            val blockedByEligibility = !isOwner && notEligibleReason != null
+
+            if (blockedByEligibility) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        shadowElevation = 1.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Text(
+                                    text = "Not Eligible",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+
+                            Text(
+                                text = "Access Restricted",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Text(
+                                text = "You are not eligible to view or respond to \"${item.title}\". ${notEligibleReason.orEmpty()}",
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Button(
+                                onClick = onBackClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Back to Studies")
+                            }
+                        }
+                    }
+                }
+            } else {
 
             // SCROLLABLE CONTENT
             Column(
@@ -703,6 +768,23 @@ fun StudyDetailScreen(
                                     shape = RoundedCornerShape(10.dp)
                                 )
 
+                                // NOTES (OPTIONAL)
+                                OutlinedTextField(
+                                    value = interviewNotes,
+                                    onValueChange = {
+                                        interviewNotes = it
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = {
+                                        Text("Notes (optional)")
+                                    },
+                                    placeholder = {
+                                        Text("Additional instructions for respondents")
+                                    },
+                                    minLines = 2,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+
                                 // ADD INTERVIEW SLOT BUTTON
                                 Button(
                                     onClick = {
@@ -743,7 +825,7 @@ fun StudyDetailScreen(
                                                         formattedDate,
                                                         formattedTime,
                                                         interviewLocation,
-                                                        ""
+                                                        interviewNotes
                                                     )
                                                 ) {
                                                     is AppResult.Success -> {
@@ -753,6 +835,7 @@ fun StudyDetailScreen(
                                                         interviewDate = ""
                                                         interviewTime = ""
                                                         interviewLocation = ""
+                                                        interviewNotes = ""
                                                     }
 
                                                     is AppResult.Failure -> {
@@ -903,12 +986,12 @@ fun StudyDetailScreen(
                             slots.forEach { slot ->
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = ResearchPaleBlue,
+                                    color = MaterialTheme.colorScheme.tertiary,
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.padding(14.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(
@@ -916,19 +999,28 @@ fun StudyDetailScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                slot.startsAt.replace('T', ' '),
+                                                text = formatInterviewSchedule(slot.startsAt),
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp,
-                                                color = ResearchBlue
+                                                color = MaterialTheme.colorScheme.onTertiary
                                             )
 
                                             Text(
-                                                slot.location,
-                                                fontSize = 11.sp,
-                                                color = ResearchBlue,
+                                                text = slot.location,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onTertiary,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+
+                                            if (slot.notes.isNotBlank()) {
+                                                Text(
+                                                    text = "Notes: ${slot.notes.trim()}",
+                                                    fontSize = 11.sp,
+                                                    lineHeight = 16.sp,
+                                                    color = MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.82f)
+                                                )
+                                            }
                                         }
 
                                         // RESEARCHER: REMOVE SLOT
@@ -938,10 +1030,10 @@ fun StudyDetailScreen(
                                             ) {
                                                 Text(
                                                     slot.bookedByName?.let {
-                                                        "Booked: $it"
+                                                        "Booked: ${formatParticipantName(it, slot.bookedByEmail)}"
                                                     } ?: "Available",
                                                     fontSize = 10.sp,
-                                                    color = ResearchBlue
+                                                    color = MaterialTheme.colorScheme.onTertiary
                                                 )
 
                                                 TextButton(
@@ -964,11 +1056,13 @@ fun StudyDetailScreen(
                                                                 }
                                                             }
                                                         }
-                                                    }
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                                 ) {
                                                     Text(
                                                         "Remove",
-                                                        color = ResearchBlue
+                                                        color = MaterialTheme.colorScheme.onTertiary
                                                     )
                                                 }
                                             }
@@ -983,6 +1077,7 @@ fun StudyDetailScreen(
                                                             val result = chooseSlot(
                                                                 item,
                                                                 userId,
+                                                                profile,
                                                                 slot,
                                                                 slots
                                                             )
@@ -1009,11 +1104,13 @@ fun StudyDetailScreen(
                                                             }
                                                         }
                                                     }
-                                                }
+                                                },
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                             ) {
                                                 Text(
                                                     "Choose",
-                                                    color = ResearchBlue
+                                                    color = MaterialTheme.colorScheme.onTertiary
                                                 )
                                             }
                                         } else {
@@ -1021,7 +1118,7 @@ fun StudyDetailScreen(
                                                 "Booked",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = ResearchBlue
+                                                color = MaterialTheme.colorScheme.onTertiary
                                             )
                                         }
                                     }
@@ -1160,6 +1257,7 @@ fun StudyDetailScreen(
                 )
             }
         }
+            }
+        }
     }
 }
-    }

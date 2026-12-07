@@ -43,6 +43,9 @@ fun summaryText(study: Study, total: Int, results: List<QuestionResult>): String
         result.counts.forEach { appendLine("   ${it.label}: ${it.count} (${it.percent.oneDecimal()}%)") }
         result.mean?.let { appendLine("   Mean: ${it.oneDecimal()}") }
         result.median?.let { appendLine("   Median: ${it.oneDecimal()}") }
-        if (result.textAnswers.isNotEmpty()) appendLine("   ${result.textAnswers.size} written answers")
+        if (result.textAnswers.isNotEmpty()) {
+            val label = if (result.textAnswers.size == 1) "1 written answer" else "${result.textAnswers.size} written answers"
+            appendLine("   $label")
+        }
     }
 }
