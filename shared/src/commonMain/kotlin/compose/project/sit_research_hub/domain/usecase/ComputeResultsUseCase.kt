@@ -29,7 +29,9 @@ class ComputeResultsUseCase {
                 QuestionResult(question, ratings.size, counts, ratings.takeIf { it.isNotEmpty() }?.average(), median, emptyList())
             }
             QuestionType.SHORT_ANSWER, QuestionType.PARAGRAPH -> QuestionResult(
-                question, given.size, emptyList(), null, null, given.map { (response, values) -> TextAnswer(response.respondentName, values.first()) }
+                question, given.size, emptyList(), null, null, given.map { (response, values) ->
+                    TextAnswer(response.respondentName.takeUnless { study.isAnonymous }, values.first())
+                }
             )
         }
     }

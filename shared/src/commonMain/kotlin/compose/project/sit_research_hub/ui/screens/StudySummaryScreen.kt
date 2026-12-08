@@ -393,7 +393,7 @@ fun StudySummaryScreen(
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
 
-                                                    answer.respondent?.let {
+                                                    answer.respondent?.takeIf { study?.isAnonymous != true }?.let {
                                                         Text(
                                                             text = "— $it",
                                                             fontSize = 10.sp,
