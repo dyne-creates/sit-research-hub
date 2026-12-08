@@ -393,13 +393,6 @@ fun StudySummaryScreen(
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
 
-                                                    answer.respondent?.takeIf { study?.isAnonymous != true }?.let {
-                                                        Text(
-                                                            text = "— $it",
-                                                            fontSize = 10.sp,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
                                                 }
                                             }
                                         }

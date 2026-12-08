@@ -179,7 +179,7 @@ class ComputeResultsUseCaseTest {
 
         assertEquals(2, result.answered)
         assertEquals("Good application", result.textAnswers[0].text)
-        assertEquals("Student 1", result.textAnswers[0].respondent)
+        assertNull(result.textAnswers[0].respondent)
     }
 
     @Test
