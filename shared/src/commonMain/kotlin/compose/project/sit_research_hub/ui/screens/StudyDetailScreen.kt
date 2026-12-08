@@ -65,6 +65,7 @@ fun StudyDetailScreen(
         mutableStateMapOf<String, List<String>>()
     }
     val accessStatus = uiState.accessStatus
+    val alreadyAnswered = accessStatus == StudyAccess.AlreadyAnswered
     LaunchedEffect(studyId, userId, profile) { viewModel.load(studyId, userId, profile, onNotify) }
 
     Column(
@@ -423,7 +424,7 @@ fun StudyDetailScreen(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clickable {
+                                                        .clickable(enabled = !alreadyAnswered) {
                                                             answers[question.id] = listOf(option)
                                                         }
                                                         .padding(vertical = 8.dp),
@@ -432,6 +433,7 @@ fun StudyDetailScreen(
                                                     RadioButton(
                                                         selected = answers[question.id]
                                                             ?.contains(option) == true,
+                                                        enabled = !alreadyAnswered,
                                                         onClick = {
                                                             answers[question.id] = listOf(option)
                                                         }
@@ -457,7 +459,7 @@ fun StudyDetailScreen(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clickable {
+                                                        .clickable(enabled = !alreadyAnswered) {
                                                             answers[question.id] =
                                                                 if (selected) {
                                                                     answers[question.id]
@@ -472,6 +474,7 @@ fun StudyDetailScreen(
                                                 ) {
                                                     Checkbox(
                                                         checked = selected,
+                                                        enabled = !alreadyAnswered,
                                                         onCheckedChange = { checked ->
                                                             answers[question.id] =
                                                                 if (checked) {
@@ -522,6 +525,7 @@ fun StudyDetailScreen(
 
                                                     FilterChip(
                                                         selected = selected,
+                                                        enabled = !alreadyAnswered,
                                                         onClick = {
                                                             answers[question.id] =
                                                                 listOf(value.toString())
@@ -556,6 +560,7 @@ fun StudyDetailScreen(
                                                 onValueChange = {
                                                     answers[question.id] = listOf(it)
                                                 },
+                                                enabled = !alreadyAnswered,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 singleLine = true,
                                                 textStyle = LocalTextStyle.current.copy(
@@ -579,6 +584,7 @@ fun StudyDetailScreen(
                                                 onValueChange = {
                                                     answers[question.id] = listOf(it)
                                                 },
+                                                enabled = !alreadyAnswered,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 minLines = 4,
                                                 textStyle = LocalTextStyle.current.copy(
@@ -1067,6 +1073,7 @@ fun StudyDetailScreen(
                 ) {
                     Button(
                         enabled = !sending &&
+                                !alreadyAnswered &&
                                 !isOwner &&
                                 item.status == StudyStatus.PUBLISHED,
                         modifier = Modifier
@@ -1106,6 +1113,7 @@ fun StudyDetailScreen(
                         Text(
                             text = when {
                                 sending -> "Submitting..."
+                                alreadyAnswered -> "Already answered"
                                 isOwner -> "You own this study"
                                 item.status != StudyStatus.PUBLISHED ->
                                     "Responses unavailable"

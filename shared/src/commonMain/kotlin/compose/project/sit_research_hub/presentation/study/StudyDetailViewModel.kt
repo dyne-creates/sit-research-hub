@@ -72,7 +72,15 @@ class StudyDetailViewModel(
 
     suspend fun submit(study: Study, userId: String, profile: StudentProfile, answers: Map<String, List<String>>): AppResult<Unit> {
         _uiState.value = _uiState.value.copy(sending = true)
-        return try { submitResponse(study, userId, profile, answers) }
+        return try {
+            val result = submitResponse(study, userId, profile, answers)
+            val alreadySubmitted = result is AppResult.Success ||
+                    (result is AppResult.Failure && result.error is DuplicateSubmissionException)
+            if (study.oneResponsePerRespondent && alreadySubmitted) {
+                _uiState.value = _uiState.value.copy(accessStatus = StudyAccess.AlreadyAnswered)
+            }
+            result
+        }
         finally { _uiState.value = _uiState.value.copy(sending = false) }
     }
 
