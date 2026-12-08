@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class ResearchSummaryUiState(
+data class StudySummaryUiState(
     val loading: Boolean = true,
     val study: Study? = null,
     val responseCount: Int = 0,
@@ -18,35 +18,35 @@ data class ResearchSummaryUiState(
     val error: String? = null
 )
 
-class ResearchSummaryViewModel(
+class StudySummaryViewModel(
     private val getStudy: GetStudyUseCase,
     private val fetchResponses: FetchStudyResponsesUseCase,
     private val getInterviewSlots: GetInterviewSlotsUseCase,
     private val computeResults: ComputeResultsUseCase,
-    private val shareSummary: ShareResearchSummaryUseCase
+    private val shareSummary: ShareStudySummaryUseCase
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ResearchSummaryUiState())
-    val uiState: StateFlow<ResearchSummaryUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(StudySummaryUiState())
+    val uiState: StateFlow<StudySummaryUiState> = _uiState.asStateFlow()
 
     fun load(studyId: String) {
         viewModelScope.launch {
-            _uiState.value = ResearchSummaryUiState()
+            _uiState.value = StudySummaryUiState()
             when (val result = getStudy(studyId)) {
-                is AppResult.Failure -> _uiState.value = ResearchSummaryUiState(loading = false, error = result.error.message)
+                is AppResult.Failure -> _uiState.value = StudySummaryUiState(loading = false, error = result.error.message)
                 is AppResult.Success -> {
                     val study = result.data
                     if (study.type == StudyType.QUALITATIVE) {
                         when (val slots = getInterviewSlots(studyId)) {
-                            is AppResult.Success -> _uiState.value = ResearchSummaryUiState(loading = false, study = study, interviewSlots = slots.data)
-                            is AppResult.Failure -> _uiState.value = ResearchSummaryUiState(loading = false, study = study, error = slots.error.message)
+                            is AppResult.Success -> _uiState.value = StudySummaryUiState(loading = false, study = study, interviewSlots = slots.data)
+                            is AppResult.Failure -> _uiState.value = StudySummaryUiState(loading = false, study = study, error = slots.error.message)
                         }
                     } else {
                         when (val responses = fetchResponses(studyId)) {
-                            is AppResult.Success -> _uiState.value = ResearchSummaryUiState(
+                            is AppResult.Success -> _uiState.value = StudySummaryUiState(
                                 loading = false, study = study, responseCount = responses.data.size,
                                 results = computeResults(study, responses.data)
                             )
-                            is AppResult.Failure -> _uiState.value = ResearchSummaryUiState(loading = false, study = study, error = responses.error.message)
+                            is AppResult.Failure -> _uiState.value = StudySummaryUiState(loading = false, study = study, error = responses.error.message)
                         }
                     }
                 }

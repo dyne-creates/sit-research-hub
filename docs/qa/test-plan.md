@@ -4,7 +4,7 @@
 
 SIT Research Hub is a mobile application designed to help students and researchers create, publish, and participate in academic research studies.
 
-The application provides built-in research forms that let users create questions, collect responses, and view research results. Users can also browse published studies and filter them by eligibility requirements.
+Researchers can create studies with questions, collect responses, and view results. Respondents can browse published studies and filter them by eligibility requirements.
 
 This test plan defines the procedures, scope, and methods for testing SIT Research Hub throughout its four-week development period.
 
@@ -14,7 +14,7 @@ The QA team will:
 
 - Verify that all required application features work according to project requirements.
 - Identify errors and unexpected behavior during development.
-- Check that research forms save and publish correctly.
+- Check that studies save and publish correctly.
 - Verify correct handling of research questions and submitted answers.
 - Ensure anonymous responses protect respondent identities.
 - Verify the accuracy of response counts and statistical results.
@@ -27,15 +27,15 @@ The QA team will:
 | Feature | Testing coverage |
 | --- | --- |
 | Account Management | Google sign-in, profile setup for program and year level, sign out, and access to researcher and respondent functions with one account. |
-| Research Management | Create, edit, save, publish, and view research. |
+| Study Management | Create, edit, save, publish, and view studies. |
 | Question Builder | Multiple choice, checkbox, short answer, paragraph, and rating scale. |
-| Research Feed | Search, category filters, sorting, and study details. |
+| Study Feed | Search, category filters, sorting, and study details. |
 | Eligibility Filtering | Display studies based on respondent qualifications. |
-| Response Submission | Answer questions and submit research forms. |
-| Research Ownership | Prevent users from answering their own studies. |
+| Response Submission | Answer study questions and submit responses. |
+| Study Ownership | Prevent researchers from responding to their own studies. |
 | Anonymous Responses | Hide respondent identities from researchers. |
 | Duplicate Prevention | Prevent repeated submissions when restricted. |
-| Research Results | Response counts, frequencies, percentages, and accuracy of computed results. |
+| Study Results | Response counts, frequencies, percentages, and accuracy of computed results. |
 | Interview Scheduling | Create and manage interview schedules. Allow respondents to view interview details and choose an available schedule. |
 | Participation History | View previous research participation. |
 | Settings | Dark theme, light theme, and sorting preferences. |
@@ -66,7 +66,7 @@ The QA team will:
 | Testing Device | Android emulator or physical Android device |
 | Backend Service | Supabase, including Google OAuth authentication, REST API, and database |
 | Local Storage | Room and DataStore |
-| Data | Sample accounts, research forms, and responses |
+| Data | Sample accounts, studies, and responses |
 | Internet | Stable connection and simulated connection failure |
 | Automated Testing | Kotlin Test |
 
@@ -75,7 +75,7 @@ The QA team will:
 | Week | Testing activities | Expected output |
 | --- | --- | --- |
 | Week 1 | Prepare the test plan, test cases, bug log, and testing procedures. | QA preparation documents |
-| Week 2 | Test account management, research creation, question builder, and navigation. | Initial test results and bug reports |
+| Week 2 | Test account management, study creation, question builder, and navigation. | Initial test results and bug reports |
 | Week 3 | Test response submission, eligibility, anonymity, statistics, and integrations. | Updated test results and automated test records |
 | Week 4 | Conduct user testing, retest fixes, and evaluate final quality. | User-testing report and final QA summary |
 

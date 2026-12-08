@@ -31,7 +31,7 @@ import compose.project.sit_research_hub.presentation.study.StudyDetailViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyDetailScreen(
-    researchId: String,
+    studyId: String,
     userId: String,
     profile: StudentProfile,
     onBackClick: () -> Unit,
@@ -45,11 +45,11 @@ fun StudyDetailScreen(
     val sending = uiState.sending
     val slots = uiState.slots
 
-    var showResponseSuccess by remember(researchId) {
+    var showResponseSuccess by remember(studyId) {
         mutableStateOf(false)
     }
 
-    var showInterviewSuccess by remember(researchId) {
+    var showInterviewSuccess by remember(studyId) {
         mutableStateOf(false)
     }
 
@@ -61,11 +61,11 @@ fun StudyDetailScreen(
     var showInterviewDatePicker by remember { mutableStateOf(false) }
     var showInterviewTimePicker by remember { mutableStateOf(false) }
 
-    val answers = remember(researchId) {
+    val answers = remember(studyId) {
         mutableStateMapOf<String, List<String>>()
     }
     val accessStatus = uiState.accessStatus
-    LaunchedEffect(researchId, userId, profile) { viewModel.load(researchId, userId, profile, onNotify) }
+    LaunchedEffect(studyId, userId, profile) { viewModel.load(studyId, userId, profile, onNotify) }
 
     Column(
         modifier = Modifier
@@ -284,7 +284,7 @@ fun StudyDetailScreen(
                     )
 
                     Text(
-                        text = "Research by ${item.ownerName}",
+                        text = "Researcher: ${item.ownerName}",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -372,7 +372,7 @@ fun StudyDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                "Research questions",
+                                "Survey questions",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )

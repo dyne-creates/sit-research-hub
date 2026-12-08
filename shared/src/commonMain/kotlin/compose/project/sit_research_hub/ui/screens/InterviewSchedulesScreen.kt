@@ -95,7 +95,7 @@ fun InterviewSchedulesScreen(userId: String, onBack: () -> Unit) {
             }
 
             Text(
-                text = "This is where you can view your interview schedules for qualitative researches you have participated in. If you are a researcher conducting a qualitative study, your participants' interview schedules can be viewed directly in the respective research under Your Researches.",
+                text = "View interview schedules for qualitative studies you have joined. If you are conducting a qualitative study, you can view your participants' schedules from that study in My Studies.",
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontSize = 14.sp,
                 lineHeight = 21.sp
@@ -151,8 +151,8 @@ fun InterviewSchedulesScreen(userId: String, onBack: () -> Unit) {
                     val isStudyResolved = slot.studyId in loadedStudyIds
                     val studyTitle = when {
                         study != null -> study.title
-                        isStudyResolved -> "Research title unavailable"
-                        else -> "Loading research title…"
+                        isStudyResolved -> "Study title unavailable"
+                        else -> "Loading study title…"
                     }
                     val researcherName = when {
                         study != null -> formatParticipantName(study.ownerName, null)

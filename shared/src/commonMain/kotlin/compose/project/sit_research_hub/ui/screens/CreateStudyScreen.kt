@@ -28,7 +28,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.LocalDateTime
 import androidx.compose.material3.SelectableDates
-import compose.project.sit_research_hub.presentation.research.AddResearchViewModel
+import compose.project.sit_research_hub.presentation.research.CreateStudyViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 private data class QuestionDraft(
@@ -48,13 +48,13 @@ private data class InterviewDraft(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddResearchScreen(
+fun CreateStudyScreen(
     ownerId: String,
     ownerName: String,
     onBack: () -> Unit,
     onNotify: (String) -> Unit
 ) {
-    val viewModel = koinViewModel<AddResearchViewModel>()
+    val viewModel = koinViewModel<CreateStudyViewModel>()
     val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf("") }
@@ -103,7 +103,7 @@ fun AddResearchScreen(
             }
 
             Text(
-                text = "Create Research",
+                text = "Create a Study",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -121,14 +121,14 @@ fun AddResearchScreen(
         // SECTION 1: BASIC INFORMATION
         FormSection(
             title = "Basic information",
-            description = "Start with the details of your research."
+            description = "Start with the details of your study."
         ) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Research title") },
-                placeholder = { Text("Enter your research title") },
+                label = { Text("Study title") },
+                placeholder = { Text("Enter your study title") },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp)
             )
@@ -139,7 +139,7 @@ fun AddResearchScreen(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Description") },
                 placeholder = {
-                    Text("Describe what your research is about...")
+                    Text("Describe what your study is about...")
                 },
                 minLines = 3,
                 shape = RoundedCornerShape(12.dp)
@@ -563,7 +563,7 @@ fun AddResearchScreen(
         // SECTION 4: RESEARCH QUESTIONS
         if (type == StudyType.QUANTITATIVE) {
             FormSection(
-                title = "Research questions",
+                title = "Survey questions",
                 description = "Add the questions respondents will answer."
             ) {
                 questionDrafts.forEachIndexed { index, draft ->
@@ -783,10 +783,10 @@ fun AddResearchScreen(
                         is AppResult.Success -> {
                             if (type == StudyType.QUALITATIVE) {
                                 onNotify(
-                                    "Research and all interview schedules published successfully!"
+                                    "Study and all interview schedules published successfully!"
                                 )
                             } else {
-                                onNotify("Research successfully published!")
+                                onNotify("Study published successfully!")
                             }
 
                             onBack()
@@ -794,7 +794,7 @@ fun AddResearchScreen(
 
                         is AppResult.Failure -> {
                             val message = result.error.message
-                                ?: "Unable to publish research. Please check your details and try again."
+                                ?: "Unable to publish the study. Please check your details and try again."
 
                             error = message
                             onNotify(message)
@@ -806,7 +806,7 @@ fun AddResearchScreen(
             }
         ) {
             Text(
-                text = if (saving) "Publishing..." else "Publish research",
+                text = if (saving) "Publishing..." else "Publish study",
                 fontWeight = FontWeight.SemiBold
             )
         }

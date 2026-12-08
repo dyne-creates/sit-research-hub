@@ -25,9 +25,9 @@ import compose.project.sit_research_hub.presentation.home.HomeViewModel
 import compose.project.sit_research_hub.presentation.settings.SettingsViewModel
 import compose.project.sit_research_hub.presentation.account.InterviewSchedulesViewModel
 import compose.project.sit_research_hub.presentation.account.MyResponsesViewModel
-import compose.project.sit_research_hub.presentation.research.AddResearchViewModel
-import compose.project.sit_research_hub.presentation.research.ResearchSummaryViewModel
-import compose.project.sit_research_hub.presentation.research.YourResearchesViewModel
+import compose.project.sit_research_hub.presentation.research.CreateStudyViewModel
+import compose.project.sit_research_hub.presentation.research.StudySummaryViewModel
+import compose.project.sit_research_hub.presentation.research.MyStudiesViewModel
 import compose.project.sit_research_hub.presentation.study.StudyDetailViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
@@ -85,15 +85,15 @@ fun appModule(config: AppConfig) = module {
     single { DeleteInterviewSlotUseCase(get()) }
     single { ObserveSettingsUseCase(get()) }
     single { UpdateSettingsUseCase(get()) }
-    single { ShareResearchSummaryUseCase(get()) }
+    single { ShareStudySummaryUseCase(get()) }
     viewModel { AuthViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
-    viewModel { AddResearchViewModel(get()) }
-    viewModel { YourResearchesViewModel(get(), get(), get()) }
+    viewModel { CreateStudyViewModel(get()) }
+    viewModel { MyStudiesViewModel(get(), get(), get()) }
     viewModel { MyResponsesViewModel(get(), get()) }
     viewModel { InterviewSchedulesViewModel(get(), get()) }
-    viewModel { ResearchSummaryViewModel(get(), get(), get(), get(), get()) }
+    viewModel { StudySummaryViewModel(get(), get(), get(), get(), get()) }
     viewModel { StudyDetailViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 

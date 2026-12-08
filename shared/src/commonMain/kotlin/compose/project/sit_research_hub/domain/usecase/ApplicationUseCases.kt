@@ -141,7 +141,7 @@ class UpdateSettingsUseCase(private val settings: SettingsRepository) {
     suspend operator fun invoke(value: AppSettings) = settings.update(value)
 }
 
-class ShareResearchSummaryUseCase(private val textSharer: TextSharer) {
+class ShareStudySummaryUseCase(private val textSharer: TextSharer) {
     val actionLabel: String get() = textSharer.actionLabel
     operator fun invoke(title: String, text: String): String = textSharer.share(title, text)
 }

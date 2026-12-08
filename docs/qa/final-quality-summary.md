@@ -6,7 +6,7 @@ Final source and integration review on the `develop` branch against the MOBAPP1 
 
 ## Changes in This Review
 
-- Reused domain-owned program and year-level choices in Profile Setup, Account, Add Research, and Home eligibility display.
+- Reused domain-owned program and year-level choices in Profile Setup, Account, Study Creation, and Home eligibility display.
 - Centralized ACT-MM year eligibility and profile validation in the domain `Programs` model.
 - Changed the account action and acceptance/test-plan wording from “Log Out” to “Sign Out.”
 - Reused the shared date/time display formatter for response history and standardized research-card dates to the same abbreviated-month style.
@@ -21,7 +21,7 @@ Final source and integration review on the `develop` branch against the MOBAPP1 
 | `:androidApp:assembleDebug` | Passed; debug APK assembled. |
 | `:desktopApp:compileKotlin` | Passed. |
 | `git diff --check` | Passed. |
-| Android runtime/device check | Partial smoke pass on the configured emulator: APK launched, the research feed rendered, and Home → Your Researches → Settings navigation worked without a fatal crash. Full feature flows were not exercised. |
+| Android runtime/device check | Partial smoke pass on the configured emulator: APK launched, the study feed rendered, and Home → My Studies → Settings navigation worked without a fatal crash. Full feature flows were not exercised. |
 | iOS build/runtime | Not run; iOS simulator tests require macOS. |
 | Live Supabase/API feature pass | Not run end to end; the feed displayed data, but cached and remote behavior for every feature was not independently distinguished. |
 

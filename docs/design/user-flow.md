@@ -8,13 +8,13 @@ This document traces how a student moves through the app, screen by screen. It f
 | :-- | :-- | :-- | :-- |
 | S1 | Sign-in | `SignInScreen` | US-09 |
 | S2 | Profile setup | `ProfileSetupScreen` | US-09 AC-02 |
-| S3 | Home (Research Studies) | `HomeScreen` | US-03, US-04, US-10 |
+| S3 | Home (Study Feed) | `HomeScreen` | US-03, US-04, US-10 |
 | S4 | Study detail, qualitative | `StudyDetailScreen` | US-13, US-08, US-06, US-11 |
 | S5 | Study detail, quantitative | `StudyDetailScreen` | US-13, US-07, US-06, US-11 |
-| S6 | Your Researches | `YourResearchesScreen` | US-01, US-10 |
-| S7 | Research Summary | `ResearchSummaryScreen` | US-05, US-08 |
-| S8 | Add research, qualitative | `AddResearchScreen` | US-01, US-08 |
-| S9 | Add research, quantitative | `AddResearchScreen` | US-01, US-02, US-07 |
+| S6 | My Studies | `MyStudiesScreen` | US-01, US-10 |
+| S7 | Study Summary | `StudySummaryScreen` | US-05, US-08 |
+| S8 | Create a study, qualitative | `CreateStudyScreen` | US-01, US-08 |
+| S9 | Create a study, quantitative | `CreateStudyScreen` | US-01, US-02, US-07 |
 | S10 | My Account | `AccountScreen` | US-09 AC-04, US-12 |
 | S11 | Settings | `SettingsScreen` | NFR-06 |
 | none | My Responses | `MyResponsesScreen` | US-12 |
@@ -22,13 +22,13 @@ This document traces how a student moves through the app, screen by screen. It f
 
 ## 1. Screen map
 
-Home, Your Researches and Settings sit on the bottom bar, so each one reaches the other two in one tap. The profile icon opens My Account. Sign Out returns to the sign-in screen.
+Home, My Studies, and Settings sit on the bottom bar, so each one reaches the other two in one tap. The profile icon opens My Account. Sign Out returns to the sign-in screen.
 
 ```mermaid
 flowchart LR
     subgraph tabs["Bottom bar, each tab reaches the others"]
-        S3["S3 Home<br/>Research Studies"]
-        S6["S6 Your Researches"]
+        S3["S3 Home<br/>Study Feed"]
+        S6["S6 My Studies"]
         S11["S11 Settings"]
     end
     S1["S1 Sign-in"] --> S2["S2 Profile setup"]
@@ -37,8 +37,8 @@ flowchart LR
     S3 --> S45["S4 or S5<br/>Study detail"]
     S3 -->|"profile icon"| S10["S10 My Account"]
     S6 -.->|"profile icon"| S10
-    S6 --> S7["S7 Research Summary"]
-    S6 --> S89["S8 or S9<br/>Add research"]
+    S6 --> S7["S7 Study Summary"]
+    S6 --> S89["S8 or S9<br/>Create a study"]
     S10 --> MR["My Responses"]
     S10 --> IS["Interview Schedules"]
     S10 --> ED["Edit academic information"]
@@ -106,7 +106,7 @@ flowchart TD
     EMP --> H
     LIST -->|Yes| OPEN["Tap a study card"]
     OPEN --> ACC{"Can this student answer?"}
-    ACC -->|"Own study"| M1["Message: you cannot answer your own research"]
+    ACC -->|"Own study"| M1["Message: you cannot answer your own study"]
     ACC -->|"Not eligible"| M2["Message: not eligible, with the reason"]
     ACC -->|"Already answered"| M3["Message: you already answered this study"]
     ACC -->|"Study closed"| M4["Message: not accepting responses"]
@@ -132,16 +132,16 @@ flowchart TD
 
 Question types shown on S5 (FR-03): multiple choice, checkbox, short answer, paragraph and rating scale.
 
-## 4. Researcher flow: create and publish
+## 4. Researcher flow: create and publish a study
 
 Covers US-01, US-02 and US-07. A draft stays hidden from students until it is published.
 
 ```mermaid
 flowchart TD
-    S6["S6 Your Researches"] --> ADD["Tap Add research"]
+    S6["S6 My Studies"] --> ADD["Tap Add Study"]
     ADD --> TY{"Choose type"}
-    TY -->|Quantitative| S9["S9 Add research<br/>title, description, requirements,<br/>programs, year levels,<br/>Allow anonymous responses"]
-    TY -->|Qualitative| S8["S8 Add research<br/>title, description, requirements,<br/>programs, year levels"]
+    TY -->|Quantitative| S9["S9 Create a study<br/>title, description, requirements,<br/>programs, year levels,<br/>Allow anonymous responses"]
+    TY -->|Qualitative| S8["S8 Create a study<br/>title, description, requirements,<br/>programs, year levels"]
     S8 -.-> SCH["Set date, time and room<br/>Add another schedule"]:::planned
     S9 --> Q["Add a question<br/>pick type, write text,<br/>add options, mark required"]
     Q --> MORE{"Add another question?"}
@@ -175,7 +175,7 @@ Covers US-05 and US-08. Only the study owner can open S7.
 
 ```mermaid
 flowchart TD
-    S6["S6 Your Researches"] -->|View| S7["S7 Research Summary"]
+    S6["S6 My Studies"] -->|View| S7["S7 Study Summary"]
     S7 --> TOT["Total responses<br/>wireframe shows 14 of 30"]
     S7 --> TAB{"Summary or Individual"}
     TAB -->|Summary| CH["Per question: counts, percentages,<br/>mean and median, bars"]

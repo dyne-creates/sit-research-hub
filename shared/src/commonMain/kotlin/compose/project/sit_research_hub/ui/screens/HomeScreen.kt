@@ -70,9 +70,9 @@ fun HomeScreen(
     userId: String = "",
     profile: StudentProfile? = null,
     onNotify: (String) -> Unit,
-    onResearchClick: (String) -> Unit,
+    onStudyClick: (String) -> Unit,
     onProfileClick: () -> Unit,
-    onYourResearchesClick: () -> Unit,
+    onMyStudiesClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -219,7 +219,7 @@ fun HomeScreen(
 
                 // FILTERS
                 Text(
-                    text = "Research type",
+                    text = "Study type",
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -342,7 +342,7 @@ fun HomeScreen(
                     val result = refreshResult
                     if (refreshButtonPressed && result != null) {
                         when (result) {
-                            is AppResult.Success -> onNotify("Research refreshed.")
+                            is AppResult.Success -> onNotify("Studies refreshed.")
                             is AppResult.Failure -> onNotify(
                                 "You're viewing saved studies offline."
                             )
@@ -398,12 +398,12 @@ fun HomeScreen(
                                 viewModel.isEligible(study, profile)
                         }
 
-                        ResearchCard(
+                        StudyCard(
                             study = study,
                             isEligible = isEligible,
                             onReadMore = {
                                 if (isEligible) {
-                                    onResearchClick(study.id)
+                                    onStudyClick(study.id)
                                 } else {
                                     restrictedStudy = study
                                 }
@@ -421,7 +421,7 @@ fun HomeScreen(
             BottomBar(
                 selectedTab = BottomNavTab.HOME,
                 onHomeClick = {},
-                onResearchesClick = onYourResearchesClick,
+                onMyStudiesClick = onMyStudiesClick,
                 onSettingsClick = onSettingsClick
             )
         }
@@ -498,7 +498,7 @@ private fun FilterChip(
 }
 
 @Composable
-private fun ResearchCard(
+private fun StudyCard(
     study: Study,
     isEligible: Boolean = true,
     onReadMore: () -> Unit

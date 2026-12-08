@@ -18,7 +18,7 @@ Koin bindings in `di/AppModule.kt` assemble the shared services and repositories
 
 ## Main Data Path
 
-The research feed is the clearest end-to-end example:
+The study feed is the clearest end-to-end example:
 
 1. `StudyRepositoryImpl` reads cached studies from Room and refreshes them through `StudyApi` and `RestClient`.
 2. DTOs are mapped into domain `Study` models.
@@ -27,7 +27,7 @@ The research feed is the clearest end-to-end example:
 
 Authentication follows `SignInScreen` → `AuthViewModel` → authentication use cases → `AuthRepository` → `AuthRepositoryImpl` and the platform Google token provider. Profile setup now passes a `StudentProfile`; its canonical program/year options and validation rules are in the domain `Programs` model.
 
-Feature screens follow the same state/action boundary: Compose collects a screen ViewModel and sends user actions to it. The ViewModel invokes domain use cases, which depend on repository contracts. Koin binds the contracts to data implementations in `di/AppModule.kt`. `StudyDetailViewModel`, `ResearchSummaryViewModel`, `AddResearchViewModel`, `YourResearchesViewModel`, `MyResponsesViewModel`, and `InterviewSchedulesViewModel` own the corresponding feature operations.
+Feature screens follow the same state/action boundary: Compose collects a screen ViewModel and sends user actions to it. The ViewModel invokes domain use cases, which depend on repository contracts. Koin binds the contracts to data implementations in `di/AppModule.kt`. `StudyDetailViewModel`, `StudySummaryViewModel`, `CreateStudyViewModel`, `MyStudiesViewModel`, `MyResponsesViewModel`, and `InterviewSchedulesViewModel` own the corresponding feature operations.
 
 ## Architecture Review Note
 

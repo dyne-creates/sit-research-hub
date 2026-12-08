@@ -73,7 +73,7 @@ fun MyResponsesScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Keep track of the research studies you've participated in.",
+                text = "Keep track of the studies you've participated in.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )
@@ -192,7 +192,7 @@ fun MyResponsesScreen(
                             )
 
                             Text(
-                                text = "Research studies you've answered will appear here. Your participation history will help you keep track of the studies you've joined.",
+                                text = "Studies you've answered will appear here so you can keep track of your participation.",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 18.sp

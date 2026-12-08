@@ -17,9 +17,9 @@ Ten SIT students were interviewed using the following questions:
 | Research requests mostly arrive by email, where they get buried or skipped. | Centralized list of published studies. |
 | Researchers find it hardest to reach respondents who meet all their qualifications. | Eligibility-based filtering. |
 | Respondents want to see only the studies that match their qualifications. | Program and year level collected at first sign-in; filtering by eligibility. |
-| Researchers want to see how many respondents have answered and how many more are needed. | Response counts and automatic statistics; response counts on the Your Researches and Research Summary screens. |
+| Researchers want to see how many respondents have answered and how many more are needed. | Response counts and automatic statistics; response counts on the My Studies and Study Summary screens. |
 | Respondent motivation, incentives, and management or review of research were suggested. | Not included in the current scope; recorded for future consideration. |
-| Scheduling interviews can be difficult when researchers and respondents have conflicting availability. | Interview scheduling feature that allows researchers to create and manage schedules and respondents to view and choose availability schedules |
+| Scheduling interviews can be difficult when researchers and respondents have conflicting availability. | Interview scheduling lets researchers create and manage time slots and respondents view and choose an available slot. |
 
 **Interview Transcripts**
 

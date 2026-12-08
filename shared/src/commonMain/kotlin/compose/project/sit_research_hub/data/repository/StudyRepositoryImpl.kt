@@ -126,7 +126,7 @@ class StudyRepositoryImpl(
     override suspend fun setStatus(id: String, status: StudyStatus): AppResult<Unit> = when (val result = safeApiCall { api.setStatus(id, status.name) }) {
         is AppResult.Failure -> result
         is AppResult.Success -> {
-            val dto = result.data ?: return AppResult.Failure(AuthException("You can only change your own research."))
+            val dto = result.data ?: return AppResult.Failure(AuthException("You can only change your own study."))
             dao.upsert(dto.toEntity()); AppResult.Success(Unit)
         }
     }

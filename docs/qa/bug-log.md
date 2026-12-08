@@ -8,13 +8,13 @@ The bug log records errors and unexpected behavior found during application test
 
 | Bug ID | Test ID | Bug title | Severity | Status | Assigned to |
 | --- | --- | --- | --- | --- | --- |
-| BUG-001 | TC-010 | Research detail screen does not show selected study data | High | Open | Dedicated Developer |
+| BUG-001 | TC-010 | Study detail screen does not show selected study data | High | Open | Dedicated Developer |
 | BUG-002 | TC-020 | Submit button has no action | High | Open | Dedicated Developer |
 | BUG-003 | TC-021 | Choose Schedule button has no action | Medium | Open | Dedicated Developer |
-| BUG-004 | TC-016 | Your Researches navigation has no action | Medium | Open | Dedicated Developer |
+| BUG-004 | TC-016 | My Studies navigation has no action | Medium | Open | Dedicated Developer |
 | BUG-005 | TC-017, TC-018 | Privacy Policy and About Research Hub rows have no action | Medium | Open | Dedicated Developer |
 | BUG-006 | TC-019 | Profile setup selections do not persist after app restart | Medium | Open | Dedicated Developer |
-| BUG-007 | TC-022 | Your Researches navigation label is not centered | Low | Open | BA Developer |
+| BUG-007 | TC-022 | My Studies navigation label is not centered | Low | Open | BA Developer |
 
 ## Bug Report Format
 
@@ -36,12 +36,12 @@ The bug log records errors and unexpected behavior found during application test
 
 ## Bug Details
 
-### BUG-001 Research Detail Data
+### BUG-001 Study Detail Data
 
 | Field | Details |
 | --- | --- |
 | Related test case | TC-010 |
-| Feature | Research Feed and Study Details |
+| Feature | Study Feed and Study Details |
 | Steps to reproduce | Open Home. Select any study card. |
 | Expected result | Detail screen shows data from selected study. |
 | Actual result | Detail screen uses hardcoded study ID 1 and placeholder labels. |
@@ -54,7 +54,7 @@ The bug log records errors and unexpected behavior found during application test
 | Field | Details |
 | --- | --- |
 | Related test case | TC-020 |
-| Feature | Research Detail |
+| Feature | Study Detail |
 | Steps to reproduce | Open a study. Select Submit. |
 | Expected result | Submission process starts, validation appears, or confirmation appears. |
 | Actual result | Submit button produces no action. |
@@ -75,15 +75,15 @@ The bug log records errors and unexpected behavior found during application test
 | Status | Open |
 | Retest result | Pending |
 
-### BUG-004 Your Researches Navigation
+### BUG-004 My Studies Navigation
 
 | Field | Details |
 | --- | --- |
 | Related test case | TC-016 |
 | Feature | Bottom Navigation |
-| Steps to reproduce | Open Home. Select Your Researches. |
-| Expected result | Your Researches screen opens. |
-| Actual result | Selecting Your Researches produces no screen change. |
+| Steps to reproduce | Open Home. Select My Studies. |
+| Expected result | The My Studies screen opens. |
+| Actual result | Selecting My Studies produces no screen change. |
 | Severity | Medium |
 | Status | Open |
 | Retest result | Pending |
@@ -114,13 +114,13 @@ The bug log records errors and unexpected behavior found during application test
 | Status | Open |
 | Retest result | Pending |
 
-### BUG-007 Your Researches Label Alignment
+### BUG-007 My Studies Label Alignment
 
 | Field | Details |
 | --- | --- |
 | Related test case | TC-022 |
 | Feature | Bottom Navigation |
-| Steps to reproduce | Open Home. View Your Researches label. |
+| Steps to reproduce | Open Home. View the My Studies label. |
 | Expected result | Label stays centered below icon. |
 | Actual result | Label wraps into two lines with uneven alignment. |
 | Severity | Low |

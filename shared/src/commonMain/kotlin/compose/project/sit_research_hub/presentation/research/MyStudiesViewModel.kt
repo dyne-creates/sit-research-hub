@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-class YourResearchesViewModel(
+class MyStudiesViewModel(
     observeStudies: ObserveStudiesUseCase,
     private val refreshStudies: RefreshStudiesUseCase,
     private val setStudyStatus: SetStudyStatusUseCase

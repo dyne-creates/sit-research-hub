@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 
 enum class BottomNavTab {
     HOME,
-    RESEARCHES,
+    MY_STUDIES,
     SETTINGS
 }
 
@@ -25,7 +25,7 @@ enum class BottomNavTab {
 fun BottomBar(
     selectedTab: BottomNavTab,
     onHomeClick: () -> Unit,
-    onResearchesClick: () -> Unit,
+    onMyStudiesClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
     Row(
@@ -38,7 +38,7 @@ fun BottomBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BottomBarItem("⌂", "Home", selectedTab == BottomNavTab.HOME, onHomeClick)
-        BottomBarItem("▤", "Your Researches", selectedTab == BottomNavTab.RESEARCHES, onResearchesClick)
+        BottomBarItem("▤", "My Studies", selectedTab == BottomNavTab.MY_STUDIES, onMyStudiesClick)
         BottomBarItem("⚙", "Settings", selectedTab == BottomNavTab.SETTINGS, onSettingsClick)
     }
 }

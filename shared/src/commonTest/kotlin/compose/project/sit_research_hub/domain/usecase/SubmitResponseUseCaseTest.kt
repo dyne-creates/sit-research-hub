@@ -71,7 +71,7 @@ class SubmitResponseUseCaseTest {
         id = "study-001",
         ownerId = ownerId,
         ownerName = "Test Researcher",
-        title = "Sample Research Study",
+        title = "Sample Study",
         description = "Sample description",
         type = StudyType.QUANTITATIVE,
         eligibility = eligibility,

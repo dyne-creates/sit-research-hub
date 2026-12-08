@@ -1,6 +1,6 @@
 # SIT Research Hub Data Flow
 
-## Browse and Filter Research
+## Browse and Filter Studies
 
 `StudyApi` requests published studies from Supabase through `RestClient`. `StudyRepositoryImpl` safely handles the API result, maps DTOs to entities, and stores them in Room. `StudyDao.observeAll()` emits cached rows as a `Flow`; the repository maps them to domain models. `HomeViewModel` combines this flow with filter state, profile, and saved settings, then calls `FilterStudiesUseCase`. `HomeScreen` collects the resulting `StateFlow` and displays matching studies. When the refresh request fails, the local Room flow remains available to the screen.
 
@@ -8,9 +8,9 @@
 
 `StudyDetailScreen` sends the study ID and user/profile context to `StudyDetailViewModel`. The ViewModel calls study, eligibility, and participation use cases to load the study and its access state. On submission, `SubmitResponseUseCase` checks ownership, eligibility, answer validity, and duplicate-submission rules before calling the `SubmissionRepository` contract. `SubmissionRepositoryImpl` sends the request to the API and updates the local participation cache. `MyResponsesViewModel` observes that cache and exposes it to the participation-history screen.
 
-## Publish Research and Interview Slots
+## Create Studies and Interview Slots
 
-`AddResearchScreen` builds a domain `Study` and schedule list, then asks `AddResearchViewModel` to validate and save them. The ViewModel calls `SaveStudyUseCase`, which validates and asks the `StudyRepository` contract to save or publish the study. Qualitative publication includes its interview schedules. `StudyDetailViewModel` loads slots, creates or deletes them through use cases, and calls `ChooseInterviewSlotUseCase` to check ownership, eligibility, availability, and duplicate booking before the repository books a slot. `ResearchSummaryViewModel` loads the study, interview bookings, or questionnaire results and exposes state for its screen.
+`CreateStudyScreen` builds a domain `Study` and schedule list, then asks `CreateStudyViewModel` to validate and save them. The ViewModel calls `SaveStudyUseCase`, which validates and asks the `StudyRepository` contract to save or publish the study. Qualitative publication includes its interview schedules. `StudyDetailViewModel` loads slots, creates or deletes them through use cases, and calls `ChooseInterviewSlotUseCase` to check ownership, eligibility, availability, and duplicate booking before the repository books a slot. `StudySummaryViewModel` loads the study, interview bookings, or questionnaire results and exposes state for its screen.
 
 ## Authentication and Profile
 

@@ -47,7 +47,7 @@ private enum class SettingsPage {
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
-    onYourResearches: () -> Unit
+    onMyStudies: () -> Unit
 ) {
     val settings = viewModel.settings.collectAsState().value
     var currentPage by remember { mutableStateOf(SettingsPage.MAIN) }
@@ -122,7 +122,7 @@ fun SettingsScreen(
                         }
 
                         ChoiceRow(
-                            "Research Title (A-Z)",
+                            "Study Title (A-Z)",
                             settings.sortOrder == SortOrder.TITLE_A_TO_Z
                         ) {
                             viewModel.setSortOrder(SortOrder.TITLE_A_TO_Z)
@@ -146,7 +146,7 @@ fun SettingsScreen(
 
                     BottomNavigation(
                         onBackClick = onBackClick,
-                        onYourResearches = onYourResearches
+                        onMyStudies = onMyStudies
                     )
                 }
 
@@ -231,10 +231,10 @@ private fun PrivacyPolicyContent() {
             "1. Account Information – Your name, email address, program, and year level."
         )
         PolicyParagraph(
-            "2. Research Details and Study Information – Research titles, descriptions, questionnaires, and other study-related materials."
+            "2. Study Details – Study titles, descriptions, questionnaires, and other study-related materials."
         )
         PolicyParagraph(
-            "3. Research Responses – Answers and information you submit when participating in research studies."
+            "3. Study Responses – Answers and information you submit when participating in studies."
         )
         PolicyParagraph(
             "4. Interview Information – Interview schedules, availability, and other details needed to coordinate interviews."
@@ -249,7 +249,7 @@ private fun PrivacyPolicyContent() {
             "1. To manage your account."
         )
         PolicyParagraph(
-            "2. To display research studies that match your eligibility."
+            "2. To display studies that match your eligibility."
         )
         PolicyParagraph(
             "3. To allow researchers to create, collect, and manage responses."
@@ -265,7 +265,7 @@ private fun PrivacyPolicyContent() {
 
         PolicySubheading("Researchers")
         PolicyParagraph(
-            "Researchers can access responses and related information from their own research studies. They should not have access to responses from studies they do not manage."
+            "Researchers can access responses and related information from their own studies. They should not have access to responses from studies they do not manage."
         )
 
         PolicySubheading("Respondents")
@@ -282,7 +282,7 @@ private fun PrivacyPolicyContent() {
         PolicyHeading("Researcher Responsibilities")
 
         PolicyParagraph(
-            "1. Use collected information only for the purposes stated in their research studies."
+            "1. Use collected information only for the purposes stated in their studies."
         )
         PolicyParagraph(
             "2. Protect the confidentiality of respondents and their submitted information."
@@ -325,11 +325,11 @@ private fun AboutContent() {
         )
 
         PolicyParagraph(
-            "SIT Research Hub is a research platform designed to connect researchers and respondents within the School of Information Technology."
+            "SIT Research Hub is a platform designed to connect researchers and respondents within the School of Information Technology."
         )
 
         PolicyParagraph(
-            "It provides a centralized space where users can create research studies, discover opportunities to participate in studies, submit responses, and coordinate interviews."
+            "It provides a centralized space where users can create studies, find opportunities to participate, submit responses, and coordinate interviews."
         )
 
         PolicyHeading("Our Purpose")
@@ -340,7 +340,7 @@ private fun AboutContent() {
 
         PolicyHeading("Key Features")
 
-        PolicySubheading("Research Creation")
+        PolicySubheading("Study Creation")
         PolicyParagraph(
             "Create and manage quantitative and qualitative studies."
         )
@@ -357,7 +357,7 @@ private fun AboutContent() {
 
         PolicySubheading("Interview Scheduling")
         PolicyParagraph(
-            "Coordinate interviews for qualitative research."
+            "Coordinate interviews for qualitative studies."
         )
 
         PolicyHeading("Who Can Use It?")
@@ -501,12 +501,12 @@ private fun InfoRow(
 @Composable
 private fun BottomNavigation(
     onBackClick: () -> Unit,
-    onYourResearches: () -> Unit
+    onMyStudies: () -> Unit
 ) {
     BottomBar(
         selectedTab = BottomNavTab.SETTINGS,
         onHomeClick = onBackClick,
-        onResearchesClick = onYourResearches,
+        onMyStudiesClick = onMyStudies,
         onSettingsClick = {}
     )
 }

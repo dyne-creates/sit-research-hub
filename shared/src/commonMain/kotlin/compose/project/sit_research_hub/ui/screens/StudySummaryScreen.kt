@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.*
 import compose.project.sit_research_hub.domain.usecase.oneDecimal
-import compose.project.sit_research_hub.presentation.research.ResearchSummaryViewModel
+import compose.project.sit_research_hub.presentation.research.StudySummaryViewModel
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -37,12 +37,12 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ResearchSummaryScreen(
+fun StudySummaryScreen(
     studyId: String,
     onBack: () -> Unit,
     onNotify: (String) -> Unit = {}
 ) {
-    val viewModel = koinViewModel<ResearchSummaryViewModel>()
+    val viewModel = koinViewModel<StudySummaryViewModel>()
     val state by viewModel.uiState.collectAsState()
     val study = state.study
     val results = state.results
@@ -84,7 +84,7 @@ fun ResearchSummaryScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Research Summary",
+                text = "Study Summary",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary
@@ -93,7 +93,7 @@ fun ResearchSummaryScreen(
             Spacer(modifier = Modifier.height(5.dp))
 
             Text(
-                text = study?.title ?: "Research results",
+                text = study?.title ?: "Study results",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )

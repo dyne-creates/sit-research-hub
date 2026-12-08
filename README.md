@@ -8,13 +8,15 @@ A **Kotlin Multiplatform (KMP)** and **Compose Multiplatform** application built
 
 SIT Research Hub centralizes qualitative and quantitative student research inside the SIT community:
 
+**Terminology:** The app uses **study** for each individual project users create or participate in. **Research** means the broader academic activity; **researcher** names a person who conducts it.
+
 - **University Google Sign-In & Academic Profile:** Restricts access to `@s.ubaguio.edu` accounts and collects each student's academic program (`BSIT`, `BSCS`, `BSCPE`, `ACT-MM`) and year level (`1st Year`–`4th Year`).
-- **Research Feed & Eligibility Enforcement:** Browse published studies, search by keyword, filter by study type (`All`, `Qualitative`, `Quantitative`), toggle eligible-only studies, and sort (`Newest to Oldest`, `Title A–Z`). Studies a student is not eligible for remain visible as restricted cards with a clear notice and are blocked at both the UI/repository layer and Supabase backend.
+- **Study Feed & Eligibility Enforcement:** Browse published studies, search by keyword, filter by type (`All`, `Qualitative`, `Quantitative`), show only studies you are eligible for, and sort (`Newest to Oldest`, `Title A–Z`). Ineligible studies remain visible as restricted cards, while the UI, repository, and Supabase backend prevent participation.
 - **Study Creation & Management:**
-  - **Qualitative studies:** Atomic publication with multiple interview slots (date, time, location or meeting link, and optional notes) plus slot management.
+  - **Qualitative studies:** Publish a study and its interview slots together; manage each slot's date, time, location or meeting link, and optional notes.
   - **Quantitative studies:** Question builder supporting Multiple Choice, Checkbox, Short Answer, Paragraph, and Rating Scale (`3–10`) questions, plus study status controls (`Published` / `Closed`).
-- **Participation & Scheduling:** Submit quantitative responses (with validation, duplicate-submission prevention, and anonymous response support), reserve qualitative interview slots, and review your **My Responses** and **Interview Schedules** history.
-- **Research Summary & Sharing:** View response statistics (frequency counts, percentages, mean, median, written responses), share/copy quantitative summaries across platforms, and view booked qualitative interview cards with participant details, schedule, location, notes, and booking date.
+- **Participation & Scheduling:** Submit quantitative responses (with validation, duplicate-submission prevention, and anonymous response support), reserve qualitative interview slots, and review your response and interview schedule history in **My Responses** and **Interview Schedules**.
+- **Study Summary & Sharing:** View response statistics (frequency counts, percentages, mean, median, written responses), share/copy quantitative summaries across platforms, and view booked qualitative interview cards with participant details, schedule, location, notes, and booking date.
 - **Offline Caching & Preferences:** Local Room database caching (`studies`, `participations`), DataStore preferences (System/Light/Dark theme and sort order), and clear loading/error states.
 
 ---

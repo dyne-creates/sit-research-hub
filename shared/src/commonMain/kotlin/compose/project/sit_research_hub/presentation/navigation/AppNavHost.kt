@@ -18,9 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import compose.project.sit_research_hub.ui.screens.HomeScreen
 import compose.project.sit_research_hub.ui.screens.SettingsScreen
 import compose.project.sit_research_hub.ui.screens.StudyDetailScreen
-import compose.project.sit_research_hub.ui.screens.YourResearchesScreen
-import compose.project.sit_research_hub.ui.screens.AddResearchScreen
-import compose.project.sit_research_hub.ui.screens.ResearchSummaryScreen
+import compose.project.sit_research_hub.ui.screens.MyStudiesScreen
+import compose.project.sit_research_hub.ui.screens.CreateStudyScreen
+import compose.project.sit_research_hub.ui.screens.StudySummaryScreen
 import compose.project.sit_research_hub.ui.screens.MyResponsesScreen
 import compose.project.sit_research_hub.ui.screens.AccountScreen
 import compose.project.sit_research_hub.ui.screens.InterviewSchedulesScreen
@@ -44,7 +44,7 @@ fun AppNavHost(
     onSaveProfile: (StudentProfile) -> Unit
 ) {
     val navController = rememberNavController()
-    var selectedResearchId by remember { mutableStateOf("") }
+    var selectedStudyId by remember { mutableStateOf("") }
 
     // Shared notification host for all app screens.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -82,17 +82,17 @@ fun AppNavHost(
                             snackbarHostState.showSnackbar(message)
                         }
                     },
-                    onResearchClick = { researchId ->
-                        selectedResearchId = researchId
+                    onStudyClick = { studyId ->
+                        selectedStudyId = studyId
                         navController.navigate(
-                            Destination.researchDetails(researchId)
+                            Destination.studyDetails(studyId)
                         )
                     },
                     onProfileClick = {
                         navController.navigate(Destination.ACCOUNT)
                     },
-                    onYourResearchesClick = {
-                        navController.navigate(Destination.YOUR_RESEARCHES)
+                    onMyStudiesClick = {
+                        navController.navigate(Destination.MY_STUDIES)
                     },
                     onSettingsClick = {
                         navController.navigate(Destination.SETTINGS)
@@ -100,8 +100,8 @@ fun AppNavHost(
                 )
             }
 
-            composable(Destination.ADD_RESEARCH) {
-                AddResearchScreen(
+            composable(Destination.CREATE_STUDY) {
+                CreateStudyScreen(
                     ownerId = user.id,
                     ownerName = user.displayName ?: user.email,
                     onBack = {
@@ -115,8 +115,8 @@ fun AppNavHost(
                 )
             }
 
-            composable(Destination.YOUR_RESEARCHES) {
-                YourResearchesScreen(
+            composable(Destination.MY_STUDIES) {
+                MyStudiesScreen(
                     userId = user.id,
                     onNotify = { message ->
                         scope.launch {
@@ -126,28 +126,28 @@ fun AppNavHost(
                     onBack = {
                         navController.navigate(Destination.HOME)
                     },
-                    onAddResearch = {
-                        navController.navigate(Destination.ADD_RESEARCH)
+                    onCreateStudy = {
+                        navController.navigate(Destination.CREATE_STUDY)
                     },
                     onSettingsClick = {
                         navController.navigate(Destination.SETTINGS)
                     },
                     onStudyClick = { id ->
-                        selectedResearchId = id
+                        selectedStudyId = id
                         navController.navigate(
-                            Destination.researchDetails(id)
+                            Destination.studyDetails(id)
                         )
                     },
                     onResultsClick = { id ->
-                        selectedResearchId = id
-                        navController.navigate(Destination.RESEARCH_SUMMARY)
+                        selectedStudyId = id
+                        navController.navigate(Destination.STUDY_SUMMARY)
                     }
                 )
             }
 
-            composable(Destination.RESEARCH_SUMMARY) {
-                ResearchSummaryScreen(
-                    studyId = selectedResearchId,
+            composable(Destination.STUDY_SUMMARY) {
+                StudySummaryScreen(
+                    studyId = selectedStudyId,
                     onBack = {
                         navController.popBackStack()
                     },
@@ -204,10 +204,10 @@ fun AppNavHost(
                 )
             }
 
-            // Research Details Screen
-            composable(Destination.RESEARCH_DETAILS) {
+            // Study Details Screen
+            composable(Destination.STUDY_DETAILS) {
                 StudyDetailScreen(
-                    researchId = selectedResearchId,
+                    studyId = selectedStudyId,
                     userId = user.id,
                     profile = profile,
                     onBackClick = {
@@ -228,8 +228,8 @@ fun AppNavHost(
                     onBackClick = {
                         navController.navigate(Destination.HOME)
                     },
-                    onYourResearches = {
-                        navController.navigate(Destination.YOUR_RESEARCHES)
+                    onMyStudies = {
+                        navController.navigate(Destination.MY_STUDIES)
                     }
                 )
             }

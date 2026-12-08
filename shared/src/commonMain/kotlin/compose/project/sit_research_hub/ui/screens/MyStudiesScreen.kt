@@ -16,23 +16,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.project.sit_research_hub.domain.model.*
-import compose.project.sit_research_hub.presentation.research.YourResearchesViewModel
+import compose.project.sit_research_hub.presentation.research.MyStudiesViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import compose.project.sit_research_hub.ui.components.BottomBar
 import compose.project.sit_research_hub.ui.components.BottomNavTab
 
 @Composable
-fun YourResearchesScreen(
+fun MyStudiesScreen(
     userId: String,
     onBack: () -> Unit,
     onNotify: (String) -> Unit,
-    onAddResearch: () -> Unit,
+    onCreateStudy: () -> Unit,
     onSettingsClick: () -> Unit,
     onStudyClick: (String) -> Unit,
     onResultsClick: (String) -> Unit
 ) {
-    val viewModel = koinViewModel<YourResearchesViewModel>()
+    val viewModel = koinViewModel<MyStudiesViewModel>()
     val studies by viewModel.studies.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -59,7 +59,7 @@ fun YourResearchesScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Your Researches",
+                text = "My Studies",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary
@@ -99,14 +99,14 @@ fun YourResearchesScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = onAddResearch,
+                    onClick = onCreateStudy,
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(
                         horizontal = 10.dp,
                         vertical = 8.dp
                     )
                 ) {
-                    Text("+ Add Research", fontSize = 11.sp)
+                    Text("+ Add Study", fontSize = 11.sp)
                 }
 
                 OutlinedButton(
@@ -116,9 +116,9 @@ fun YourResearchesScreen(
                             offline = result is AppResult.Failure
 
                             when (result) {
-                                is AppResult.Success -> onNotify("Research refreshed.")
+                                is AppResult.Success -> onNotify("Studies refreshed.")
                                 is AppResult.Failure -> onNotify(
-                                    result.error.message ?: "Unable to refresh research."
+                                    result.error.message ?: "Unable to refresh studies."
                                 )
                             }
                         }
@@ -145,7 +145,7 @@ fun YourResearchesScreen(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "You're viewing saved research offline.",
+                        text = "You're viewing saved studies offline.",
                         modifier = Modifier.padding(12.dp),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -190,7 +190,7 @@ fun YourResearchesScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "No research yet",
+                                text = "No studies yet",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -335,12 +335,12 @@ fun YourResearchesScreen(
                                                     )
                                                 ) {
                                                     is AppResult.Success -> {
-                                                        onNotify("Research ${next.name.lowercase()}.")
+                                                        onNotify("Study ${next.name.lowercase()}.")
                                                     }
 
                                                     is AppResult.Failure -> {
                                                         onNotify(
-                                                            result.error.message ?: "Unable to update research status."
+                                                            result.error.message ?: "Unable to update study status."
                                                         )
                                                     }
                                                 }
@@ -368,9 +368,9 @@ fun YourResearchesScreen(
                 }
             }
             BottomBar(
-                selectedTab = BottomNavTab.RESEARCHES,
+                selectedTab = BottomNavTab.MY_STUDIES,
                 onHomeClick = onBack,
-                onResearchesClick = {},
+                onMyStudiesClick = {},
                 onSettingsClick = onSettingsClick
             )
         }
